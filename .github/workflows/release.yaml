@@ -1,6 +1,6 @@
 name: Release
 
-# Makes a GitHub release when TDBU_VERSION in window-cover-card-pro.js changes on main.
+# Makes a GitHub release when CARD_VERSION in window-cover-card-pro.js changes on main.
 # The release notes are the matching "### <version>" section of the changelog in README.md,
 # and the card file is attached so HACS / the Marketplace can download it.
 
@@ -28,9 +28,9 @@ jobs:
       - name: Read the version from the card
         id: version
         run: |
-          version=$(sed -nE 's/^const TDBU_VERSION = "([^"]+)";.*/\1/p' window-cover-card-pro.js)
+          version=$(sed -nE 's/^const CARD_VERSION = "([^"]+)";.*/\1/p' window-cover-card-pro.js)
           if [ -z "$version" ]; then
-            echo "::error::TDBU_VERSION not found in window-cover-card-pro.js"
+            echo "::error::CARD_VERSION not found in window-cover-card-pro.js"
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"

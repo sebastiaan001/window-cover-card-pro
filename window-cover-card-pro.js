@@ -1,5 +1,5 @@
 /*!
- * Window Cover Card Pro (formerly TDBU Blind Card Plus; version: see TDBU_VERSION below)
+ * Window Cover Card Pro (formerly TDBU Blind Card Plus; version: see CARD_VERSION below)
  * Home Assistant card for top-down/bottom-up (TDBU) blinds, made for MotionBlinds.
  * https://github.com/sebastiaan001/window-cover-card-pro  ·  Apache License 2.0
  * Based on TDBU Blind Card by WackeySSL: https://github.com/WackeySSL/tdbu_blind_card
@@ -17,14 +17,14 @@
  * `invert_top: false` for the whole card or per room.
  */
 
-const TDBU_VERSION = "1.16.0";
+const CARD_VERSION = "1.16.0";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
 const MOVING_MS = 120000;    // "Moving…" only while the blind has sent an update this recently
 // invert_top is on unless the card sets it to false (MotionBlinds counts the top rail from the bottom).
-const cardInvTop = c => c.invert_top !== undefined ? !!c.invert_top : true;
+const invertTopDefault = c => c.invert_top !== undefined ? !!c.invert_top : true;
 
-const STRINGS = {
+const CARD_STRINGS = {
   en: {
     tiltIgnored: "Tilt entity not used: this type of blind doesn't tilt",
     slatsOpen: "Slats open", slatsClosed: "Slats closed", slatsPct: p => `Slats ${p}% open`,
@@ -192,7 +192,7 @@ const STRINGS = {
   },
 };
 // Norwegian: HA uses "nb", but accept "no" and "nn" too
-STRINGS.no = STRINGS.nn = STRINGS.nb;
+CARD_STRINGS.no = CARD_STRINGS.nn = CARD_STRINGS.nb;
 
 const DEFAULT_BUTTONS = [
   { name: "@up", icon: "mdi:arrow-collapse-up", position: { top: 1, bottom: 99 } },
@@ -242,7 +242,7 @@ const topOnly = r => !hasBottom(r) && hasTopRail(r);
 const defaultButtons = r => topOnly(r) ? TOP_ONLY_BUTTONS : DEFAULT_BUTTONS;
 
 // Colours: the card stores "#rrggbb" (or any CSS colour typed in YAML); the editor's picker uses [r, g, b].
-const COLOR_KEYS = [["fabric_color", "--fab"], ["rail_color", "--rail"], ["frame_color", "--frm"], ["glass_color", "--gl"]];
+const COLOR_KEYS = [["fabric_color", "--fabric"], ["rail_color", "--rail"], ["frame_color", "--frame"], ["glass_color", "--glass"]];
 const COLOR_DEFAULTS = { fabric_color: "#e3cdb4", rail_color: "#444444", frame_color: "#8a8a8a", glass_color: "#d6e9f8" };
 
 // Glass that follows the sun (sun.sun elevation in degrees), optionally greyed by the weather.
@@ -280,23 +280,23 @@ const toRgb = (v, key) => {
   return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 };
 // fabric_opacity: 100 = blackout (default), lower lets the window show through the fabric.
-const opacity = v => { const n = Math.round(+v); return Number.isFinite(n) ? Math.max(10, Math.min(100, n)) : 100; };
+const fabricOpacity = v => { const n = Math.round(+v); return Number.isFinite(n) ? Math.max(10, Math.min(100, n)) : 100; };
 const STYLE_KEYS = [...COLOR_KEYS.map(([k]) => k), "fabric_opacity"];
 const hasOwnStyle = o => STYLE_KEYS.some(k => o[k] !== undefined);
 const colorStyle = (card, room) => COLOR_KEYS.map(([k, css]) => {
   const v = cssColor(room[k] !== undefined ? room[k] : card[k]);
   return v ? `${css}:${v};` : "";
 }).join("") + (() => {
-  const o = opacity(room.fabric_opacity !== undefined ? room.fabric_opacity : card.fabric_opacity);
-  return o < 100 ? `--fab-op:${o / 100};` : "";
+  const o = fabricOpacity(room.fabric_opacity !== undefined ? room.fabric_opacity : card.fabric_opacity);
+  return o < 100 ? `--fabric-opacity:${o / 100};` : "";
 })();
 
-// The drops mask uses --mt/--mb; registered as percentages they can animate along with the fabric.
-for (const name of ["--mt", "--mb"]) { try { CSS.registerProperty({ name, syntax: "<percentage>", inherits: false, initialValue: "0%" }); } catch (_) { /* already registered or not supported */ } }
+// The drops mask uses --wcc-drops-top/--wcc-drops-bottom; registered as percentages they can animate along with the fabric.
+for (const name of ["--wcc-drops-top", "--wcc-drops-bottom"]) { try { CSS.registerProperty({ name, syntax: "<percentage>", inherits: false, initialValue: "0%" }); } catch (_) { /* already registered or not supported */ } }
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
-class TdbuBlindCard extends HTMLElement {
+class WindowCoverCard extends HTMLElement {
   static getConfigElement() { return document.createElement("window-cover-card-pro-editor"); }
 
   static getStubConfig(hass) {
@@ -319,7 +319,7 @@ class TdbuBlindCard extends HTMLElement {
     // Top entities that report 100 = rail at the top of the window (e.g. MotionBlinds).
     this._invTop = new Set();
     c.rooms.forEach(r => {
-      if (r.invert_top !== undefined ? !!r.invert_top : cardInvTop(c)) [r.top, r.left_top, r.right_top].forEach(e => { if (e) this._invTop.add(e); });
+      if (r.invert_top !== undefined ? !!r.invert_top : invertTopDefault(c)) [r.top, r.left_top, r.right_top].forEach(e => { if (e) this._invTop.add(e); });
     });
     this._drag = null;
     this._rooms = c.rooms.map((r, i) => {
@@ -372,7 +372,7 @@ class TdbuBlindCard extends HTMLElement {
     // Close the ⋯ menu on a click anywhere outside the card.
     this._outside = this._outside || (e => {
       if (e.composedPath().includes(this)) return;
-      const mn = this.shadowRoot && this.shadowRoot.querySelector(".mn"); if (mn) mn.hidden = true;
+      const mn = this.shadowRoot && this.shadowRoot.querySelector(".menu"); if (mn) mn.hidden = true;
     });
     document.addEventListener("click", this._outside, true);
     if (this._built && this._hass) { this._build(); this._update(); }
@@ -385,7 +385,7 @@ class TdbuBlindCard extends HTMLElement {
   // ---------- text ----------
   get _t() {
     const lang = String(this._config.language || (this._hass && ((this._hass.locale && this._hass.locale.language) || this._hass.language)) || "en");
-    return STRINGS[lang.slice(0, 2)] || STRINGS.en;
+    return CARD_STRINGS[lang.slice(0, 2)] || CARD_STRINGS.en;
   }
   _label(name) {
     if (typeof name === "string" && name.startsWith("@")) return this._t[name.slice(1)] || name.slice(1);
@@ -400,65 +400,65 @@ class TdbuBlindCard extends HTMLElement {
     // available (e.g. after a restart), so set_hass rebuilds when this changes (see _tiltSig).
     this._rooms.forEach(r => { if (!Array.isArray(r.cfg.buttons)) r.buttons = this._tiltOnly(r) ? TILT_BUTTONS : r.baseButtons; });
     this._sig = this._tiltSig();
-    const grip = (rid, tg, w) => `<div class="gr" data-g="${rid}|${tg}|${w}" role="slider" tabindex="0" aria-label="${w === "t" ? t.topRail : t.bottomRail}"><span></span><b></b></div>`;
+    const grip = (rid, tg, w) => `<div class="grip" data-grip="${rid}|${tg}|${w}" role="slider" tabindex="0" aria-label="${w === "t" ? t.topRail : t.bottomRail}"><span></span><b></b></div>`;
     const frame = (r, tg, wd) => {
       const k = r.cfg, cords = lookOn(c, k, "cords"), head = lookOn(c, k, "headrail"), simple = frameStyle(c, k) === "simple", type = blindType(c, k);
       const idx = tg === "all" ? r.panes.map((_, i) => i) : [+tg];
       if (r.curtain) {
         // A curtain hangs in front of the window from a rod; its panels and a handle on their inner edge.
         const n = idx.length, co = r.curtainOpen;
-        let h = idx.map(i => `<div class="pn"><div class="dr"></div>${simple ? "" : `<div class="sa"></div>`}</div>`).join("");
+        let h = idx.map(i => `<div class="pane"><div class="drops"></div>${simple ? "" : `<div class="sash"></div>`}</div>`).join("");
         h += idx.map((i, j) => {
           const box = `left:calc(${j} * (100% - ${(n - 1) * 4}px) / ${n} + ${j * 4}px);width:calc((100% - ${(n - 1) * 4}px) / ${n})`;
-          const panels = (co === "center" ? ["l", "r"] : [co === "left" ? "l" : "r"]).map(sd => `<div class="cu c${sd} ${type}" data-cu="${r.id}|${tg}|${i}|${sd}"></div>`).join("");
-          return `<div class="cw2" style="${box}">${panels}</div>`;
+          const panels = (co === "center" ? ["l", "r"] : [co === "left" ? "l" : "r"]).map(sd => `<div class="curtain-panel side-${sd} ${type}" data-curtain="${r.id}|${tg}|${i}|${sd}"></div>`).join("");
+          return `<div class="curtain-box" style="${box}">${panels}</div>`;
         }).join("");
-        h += `<div class="gr gv" data-g="${r.id}|${tg}|b" role="slider" tabindex="0" aria-label="${esc(t.curtain)}"><b></b></div>`;
-        return `${head ? `<div class="hr ${type}" style="width:${wd + (type === "curtain" ? 14 : 10)}px"></div>` : ""}<div class="fr${simple ? " simple" : ""}" data-fr="${r.id}|${tg}" style="width:${wd}px">${h}</div><div class="sill${simple ? " simple" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>`;
+        h += `<div class="grip grip-x" data-grip="${r.id}|${tg}|b" role="slider" tabindex="0" aria-label="${esc(t.curtain)}"><b></b></div>`;
+        return `${head ? `<div class="headrail ${type}" style="width:${wd + (type === "curtain" ? 14 : 10)}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px">${h}</div><div class="sill${simple ? " simple" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>`;
       }
       const hasTop = tg === "all" ? !!(r.both.top || r.panes.some(p => p.top)) : !!r.panes[+tg].top;
-      let h = idx.map(i => `<div class="pn${type === "shutter" ? " out" : ""}"><div class="dr"></div>${simple ? "" : `<div class="sa"></div>`}<div class="fb ${type}${lookOn(c, k, "pleats") ? " pl" : ""}" data-fb="${r.id}|${tg}|${i}"></div>${tg === "all" && r.split ? `<div class="rl" data-rl="${r.id}|${i}|t"></div><div class="rl" data-rl="${r.id}|${i}|b"></div>` : ""}</div>`).join("");
+      let h = idx.map(i => `<div class="pane${type === "shutter" ? " outside" : ""}"><div class="drops"></div>${simple ? "" : `<div class="sash"></div>`}<div class="fabric ${type}${lookOn(c, k, "pleats") ? " pleats" : ""}" data-fabric="${r.id}|${tg}|${i}"></div>${tg === "all" && r.split ? `<div class="rail" data-rail="${r.id}|${i}|t"></div><div class="rail" data-rail="${r.id}|${i}|b"></div>` : ""}</div>`).join("");
       const hasBot = tg === "all" ? !!(r.both.bottom || r.panes.some(p => p.bottom)) : !!r.panes[+tg].bottom;
       // When the top rail is at the top, the fabric also covers the top of the frame, up to the headrail.
       const n = idx.length;
       // (A roller shutter hangs outside, behind the frame, so it never covers the frame.)
-      if (type !== "shutter") h += idx.map((i, j) => `<div class="fx fb ${type}${lookOn(c, k, "pleats") ? " pl" : ""}" data-fx="${r.id}|${tg}|${i}" hidden style="left:calc(${j} * (100% - ${(n - 1) * 4}px) / ${n} + ${j * 4}px);width:calc((100% - ${(n - 1) * 4}px) / ${n})"></div>`).join("");
+      if (type !== "shutter") h += idx.map((i, j) => `<div class="fabric-top fabric ${type}${lookOn(c, k, "pleats") ? " pleats" : ""}" data-fabric-top="${r.id}|${tg}|${i}" hidden style="left:calc(${j} * (100% - ${(n - 1) * 4}px) / ${n} + ${j * 4}px);width:calc((100% - ${(n - 1) * 4}px) / ${n})"></div>`).join("");
       // Cords hang from the headrail, over the top of the frame, to halfway the window.
-      if (cords) h += idx.map((i, j) => `<div class="cw" style="left:calc(${j} * (100% - ${(n - 1) * 4}px) / ${n} + ${j * 4}px);width:calc((100% - ${(n - 1) * 4}px) / ${n})"><i class="cd cl"></i><i class="cd cr"></i><i class="wt wl"></i><i class="wt wr"></i></div>`).join("");
+      if (cords) h += idx.map((i, j) => `<div class="cords" style="left:calc(${j} * (100% - ${(n - 1) * 4}px) / ${n} + ${j * 4}px);width:calc((100% - ${(n - 1) * 4}px) / ${n})"><i class="cord left"></i><i class="cord right"></i><i class="weight left"></i><i class="weight right"></i></div>`).join("");
       h += (hasTop ? grip(r.id, tg, "t") : "") + (hasBot ? grip(r.id, tg, "b") : "");
-      return `${head ? `<div class="hr ${type}" style="width:${wd + 10}px"></div>` : ""}<div class="fr${simple ? " simple" : ""}" data-fr="${r.id}|${tg}" style="width:${wd}px">${h}</div><div class="sill${simple ? " simple" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>`;
+      return `${head ? `<div class="headrail ${type}" style="width:${wd + 10}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px">${h}</div><div class="sill${simple ? " simple" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>`;
     };
     const room = r => {
       const k = r.cfg;
-      const minis = r.split ? `<div class="sep"></div>` + r.panes.map((p, i) => `<div class="col">${frame(r, String(i), 40)}<div class="lb">${esc(p.name || (i ? t.right : t.left))}</div></div>`).join("") : "";
-      const btns = r.buttons.map((b, i) => `<button class="kn" data-k="${r.id}|${i}"><ha-icon icon="${esc(b.icon || "mdi:blinds")}"></ha-icon><span>${esc(this._label(b.name))}</span></button>`).join("");
+      const minis = r.split ? `<div class="divider"></div>` + r.panes.map((p, i) => `<div class="column">${frame(r, String(i), 40)}<div class="label">${esc(p.name || (i ? t.right : t.left))}</div></div>`).join("") : "";
+      const btns = r.buttons.map((b, i) => `<button class="btn" data-btn="${r.id}|${i}"><ha-icon icon="${esc(b.icon || "mdi:blinds")}"></ha-icon><span>${esc(this._label(b.name))}</span></button>`).join("");
       const cs = colorStyle(c, k);
-      return `<ha-card class="rum" data-rum="${r.id}"${cs ? ` style="${esc(cs)}"` : ""}>
-        <div class="hd"><div class="ico"><ha-icon icon="${esc(k.icon || "mdi:blinds-horizontal")}"></ha-icon></div>
-          <div class="tt"><div class="nm">${esc(this._roomName(r))}</div><div class="st" data-st="${r.id}"></div></div>
+      return `<ha-card class="room" data-room="${r.id}"${cs ? ` style="${esc(cs)}"` : ""}>
+        <div class="head"><div class="icon"><ha-icon icon="${esc(k.icon || "mdi:blinds-horizontal")}"></ha-icon></div>
+          <div class="title"><div class="name">${esc(this._roomName(r))}</div><div class="state" data-state="${r.id}"></div></div>
           <span class="pill" data-door="${r.id}" hidden><ha-icon icon="mdi:door-open"></ha-icon>${esc(t.doorOpen)}</span></div>
-        <div class="win"><div class="col">${frame(r, "all", r.split ? 120 : 64)}${r.split ? `<div class="lb">${esc(t.both)}</div>` : ""}</div>${minis}</div>
-        ${TILTING.includes(blindType(c, k)) ? `<div class="tl" data-tl="${r.id}" hidden><ha-icon icon="mdi:blinds-horizontal"></ha-icon><input type="range" min="0" max="100" step="5" data-tilt="${r.id}" aria-label="${esc(t.tilt)}"><span data-tv="${r.id}"></span></div>` : ""}
-        ${btns ? `<div class="seg">${btns}</div>` : ""}
+        <div class="window"><div class="column">${frame(r, "all", r.split ? 120 : 64)}${r.split ? `<div class="label">${esc(t.both)}</div>` : ""}</div>${minis}</div>
+        ${TILTING.includes(blindType(c, k)) ? `<div class="tilt" data-tilt-row="${r.id}" hidden><ha-icon icon="mdi:blinds-horizontal"></ha-icon><input type="range" min="0" max="100" step="5" data-tilt="${r.id}" aria-label="${esc(t.tilt)}"><span data-tilt-value="${r.id}"></span></div>` : ""}
+        ${btns ? `<div class="buttons">${btns}</div>` : ""}
         ${k.tilt && !TILTING.includes(blindType(c, k)) ? `<div class="msg">${esc(t.tiltIgnored)}</div>` : ""}
         <div class="msg" data-msg="${r.id}"></div>
       </ha-card>`;
     };
-    const menu = (c.menu || []).map((m, i) => `<button class="mi" data-m="${i}"><ha-icon icon="${esc(m.icon || "mdi:play")}"></ha-icon>${esc(m.name || m.entity)}</button>`).join("");
+    const menu = (c.menu || []).map((m, i) => `<button class="menu-item" data-menu-item="${i}"><ha-icon icon="${esc(m.icon || "mdi:play")}"></ha-icon>${esc(m.name || m.entity)}</button>`).join("");
     const header = !this._header ? "" : `
-      <ha-card class="hus">
-        <div class="ico"><ha-icon icon="${esc(c.icon || "mdi:home")}"></ha-icon></div>
-        <div class="tt"><div class="nm">${esc(c.title || t.house)}</div><div class="st" data-hus></div></div>
-        ${c.all_up || c.all_down ? `<div class="seg hseg">
-          ${c.all_up ? `<button class="kn" data-alle="up"><ha-icon icon="mdi:arrow-collapse-up"></ha-icon><span>${esc(t.allUp)}</span></button>` : ""}
-          ${c.all_down ? `<button class="kn" data-alle="down"><ha-icon icon="mdi:arrow-collapse-down"></ha-icon><span>${esc(t.allDown)}</span></button>` : ""}
+      <ha-card class="house">
+        <div class="icon"><ha-icon icon="${esc(c.icon || "mdi:home")}"></ha-icon></div>
+        <div class="title"><div class="name">${esc(c.title || t.house)}</div><div class="state" data-house></div></div>
+        ${c.all_up || c.all_down ? `<div class="buttons house-buttons">
+          ${c.all_up ? `<button class="btn" data-all="up"><ha-icon icon="mdi:arrow-collapse-up"></ha-icon><span>${esc(t.allUp)}</span></button>` : ""}
+          ${c.all_down ? `<button class="btn" data-all="down"><ha-icon icon="mdi:arrow-collapse-down"></ha-icon><span>${esc(t.allDown)}</span></button>` : ""}
         </div>` : ""}
-        ${menu ? `<div class="mw"><button class="dots" data-menu aria-label="${esc(t.more)}"><ha-icon icon="mdi:dots-horizontal"></ha-icon></button><div class="mn" hidden>${menu}</div></div>` : ""}
+        ${menu ? `<div class="menu-wrap"><button class="dots" data-menu aria-label="${esc(t.more)}"><ha-icon icon="mdi:dots-horizontal"></ha-icon></button><div class="menu" hidden>${menu}</div></div>` : ""}
       </ha-card>
-      <div class="msg husmsg" data-husmsg></div>`;
+      <div class="msg house-msg" data-house-msg></div>`;
     const floors = [];
     this._rooms.forEach(r => { let f = floors.find(x => x.name === r.floor); if (!f) floors.push(f = { name: r.floor, icon: r.cfg.floor_icon, rooms: [] }); f.rooms.push(r); });
-    this.shadowRoot.innerHTML = `<style>${TdbuBlindCard.css}</style>${header}
+    this.shadowRoot.innerHTML = `<style>${WindowCoverCard.css}</style>${header}
       ${floors.map(f => `${f.name ? `<div class="floor"><ha-icon icon="${esc(f.icon || "mdi:stairs")}"></ha-icon>${esc(f.name)}</div>` : ""}
         <div class="rooms${this._single ? " single" : ""}">${f.rooms.map(room).join("")}</div>`).join("")}`;
     // Listeners only once: Home Assistant may call setConfig again (e.g. while editing),
@@ -467,10 +467,10 @@ class TdbuBlindCard extends HTMLElement {
     // Hide button icons when the card is too narrow to show the full text (e.g. 4 buttons on a phone).
     if (this._ro) this._ro.disconnect();
     this._ro = new ResizeObserver(list => list.forEach(en => {
-      const n = en.target.querySelectorAll(".seg .kn").length;
-      en.target.classList.toggle("smal", en.contentRect.width < n * 86);
+      const n = en.target.querySelectorAll(".buttons .btn").length;
+      en.target.classList.toggle("narrow", en.contentRect.width < n * 86);
     }));
-    this.shadowRoot.querySelectorAll(".rum").forEach(el => this._ro.observe(el));
+    this.shadowRoot.querySelectorAll(".room").forEach(el => this._ro.observe(el));
     this._built = true;
   }
 
@@ -485,8 +485,8 @@ class TdbuBlindCard extends HTMLElement {
     // Tilt slider: preview while sliding, send when let go.
     root.addEventListener("input", e => {
       const id = e.target.dataset && e.target.dataset.tilt; if (!id) return;
-      root.querySelectorAll(`[data-fb^="${id}|"],[data-fx^="${id}|"],[data-cu^="${id}|"]`).forEach(f => f.style.setProperty("--open", e.target.value / 100));
-      const tv = root.querySelector(`[data-tv="${id}"]`); if (tv) tv.textContent = `${e.target.value}%`;
+      root.querySelectorAll(`[data-fabric^="${id}|"],[data-fabric-top^="${id}|"],[data-curtain^="${id}|"]`).forEach(f => f.style.setProperty("--open", e.target.value / 100));
+      const tv = root.querySelector(`[data-tilt-value="${id}"]`); if (tv) tv.textContent = `${e.target.value}%`;
     });
     root.addEventListener("change", e => {
       const id = e.target.dataset && e.target.dataset.tilt; if (!id) return;
@@ -564,7 +564,7 @@ class TdbuBlindCard extends HTMLElement {
     return t.covered(cov);
   }
   _say(rid, text) {
-    const el = this.shadowRoot.querySelector(rid === "hus" ? "[data-husmsg]" : `[data-msg="${rid}"]`);
+    const el = this.shadowRoot.querySelector(rid === "house" ? "[data-house-msg]" : `[data-msg="${rid}"]`);
     if (el) el.textContent = text;
     clearTimeout(this["_mt" + rid]);
     this["_mt" + rid] = setTimeout(() => { if (el) el.textContent = ""; }, 7000);
@@ -580,50 +580,50 @@ class TdbuBlindCard extends HTMLElement {
     const glass = sun && sun.attributes && sun.attributes.elevation !== undefined ? glassColor(+sun.attributes.elevation, wx && wx.state) : "";
     const drops = dropsOn(this._config) && wx ? DROPS[WEATHER_DROPS[wx.state]] || "none" : "none";
     this._rooms.forEach(r => {
-      const tl = root.querySelector(`[data-tl="${r.id}"]`);
+      const tl = root.querySelector(`[data-tilt-row="${r.id}"]`);
       if (tl) {
         const tilt = this._tiltOf(this._tiltEnts(r)[0]);
         tl.hidden = tilt === null;
         const inp = tl.querySelector("input");
-        if (tilt !== null && root.activeElement !== inp) { inp.value = tilt; tl.querySelector("[data-tv]").textContent = `${Math.round(tilt)}%`; }
-        root.querySelectorAll(`[data-fb^="${r.id}|"],[data-fx^="${r.id}|"],[data-cu^="${r.id}|"]`).forEach(f => {
-          const pane = r.panes[+(f.dataset.fb || f.dataset.fx || f.dataset.cu).split("|")[2]];
+        if (tilt !== null && root.activeElement !== inp) { inp.value = tilt; tl.querySelector("[data-tilt-value]").textContent = `${Math.round(tilt)}%`; }
+        root.querySelectorAll(`[data-fabric^="${r.id}|"],[data-fabric-top^="${r.id}|"],[data-curtain^="${r.id}|"]`).forEach(f => {
+          const pane = r.panes[+(f.dataset.fabric || f.dataset.fabricTop || f.dataset.curtain).split("|")[2]];
           const v = this._tiltOf(r.cfg.tilt || (pane && pane.bottom) || r.both.bottom);
           f.style.setProperty("--open", (v === null ? 0 : v) / 100);
         });
       }
-      const card = root.querySelector(`[data-rum="${r.id}"]`);
-      if (card) { card.style.setProperty("--drops", drops); if (glass) card.style.setProperty("--gl", glass); }
+      const card = root.querySelector(`[data-room="${r.id}"]`);
+      if (card) { card.style.setProperty("--drops", drops); if (glass) card.style.setProperty("--glass", glass); }
       const ps = r.panes.map((p, i) => (this._drag && this._drag.r === r && this._drag.vals[i]) || this._pane(p));
       const st = this._status(r, ps);
       if (st === t.isDown || st === t.isClosed || st === t.slatsClosed) down++;
       const door = this._doorOpen(r);
       if (door) open.push(this._roomName(r));
       const eq = !ps.some(x => !x || Math.abs(x.t - ps[0].t) > 4 || Math.abs(x.b - ps[0].b) > 4);
-      root.querySelectorAll(`[data-fb^="${r.id}|"]`).forEach(f => {
-        const x = ps[+f.dataset.fb.split("|")[2]];
+      root.querySelectorAll(`[data-fabric^="${r.id}|"]`).forEach(f => {
+        const x = ps[+f.dataset.fabric.split("|")[2]];
         f.style.top = (x ? x.t : 0) + "%"; f.style.height = (x ? x.b - x.t : 0) + "%";
-        const fx = root.querySelector(`[data-fx="${f.dataset.fb}"]`);
+        const fx = root.querySelector(`[data-fabric-top="${f.dataset.fabric}"]`);
         if (fx) fx.hidden = !(x && x.t <= 0.5 && x.b > x.t);
         // Drops sit on the outside of the glass: hide them where the fabric covers the window.
-        const d = f.parentElement.querySelector(".dr");
+        const d = f.parentElement.querySelector(".drops");
         if (d) {
           const t0 = x ? x.t : 0, b0 = x ? x.b : 0;
-          // --mt/--mb animate with the fabric (registered below), so the drops don't vanish before the fabric arrives.
-          d.style.setProperty("--mt", `${b0 > t0 ? t0 : 0}%`); d.style.setProperty("--mb", `${b0 > t0 ? b0 : 0}%`);
+          // --wcc-drops-top/--wcc-drops-bottom animate with the fabric (registered below), so the drops don't vanish before the fabric arrives.
+          d.style.setProperty("--wcc-drops-top", `${b0 > t0 ? t0 : 0}%`); d.style.setProperty("--wcc-drops-bottom", `${b0 > t0 ? b0 : 0}%`);
         }
       });
-      root.querySelectorAll(`[data-rl^="${r.id}|"]`).forEach(l => {
-        const [, i, w] = l.dataset.rl.split("|"); const x = ps[+i];
+      root.querySelectorAll(`[data-rail^="${r.id}|"]`).forEach(l => {
+        const [, i, w] = l.dataset.rail.split("|"); const x = ps[+i];
         l.hidden = eq || !x || (w === "b" && !r.panes[+i].bottom); // no bottom rail on a top-down blind
         if (x) l.style.top = `calc(${w === "t" ? x.t : x.b}% - ${w === "t" ? 0 : 3}px)`;
       });
-      if (r.curtain) root.querySelectorAll(`[data-cu^="${r.id}|"]`).forEach(el => {
-        const x = ps[+el.dataset.cu.split("|")[2]]; const c = x ? x.b : 0; // % of the window that is closed
+      if (r.curtain) root.querySelectorAll(`[data-curtain^="${r.id}|"]`).forEach(el => {
+        const x = ps[+el.dataset.curtain.split("|")[2]]; const c = x ? x.b : 0; // % of the window that is closed
         el.style.width = `${Math.max(6, r.curtainOpen === "center" ? c / 2 : c)}%`;
       });
-      root.querySelectorAll(`[data-g^="${r.id}|"]`).forEach(g => {
-        const [, tg, w] = g.dataset.g.split("|");
+      root.querySelectorAll(`[data-grip^="${r.id}|"]`).forEach(g => {
+        const [, tg, w] = g.dataset.grip.split("|");
         const sel = (tg === "all" ? ps : [ps[+tg]]).filter(Boolean);
         g.hidden = this._tiltOnly(r); // nothing to drag when the slats only turn
         if (!sel.length || g.hidden) return;
@@ -638,18 +638,18 @@ class TdbuBlindCard extends HTMLElement {
         g.style.top = v + "%"; g.classList.toggle("dim", tg === "all" && !eq);
         g.setAttribute("aria-valuenow", String(Math.round(w === "t" ? v : 100 - v)));
       });
-      const stEl = root.querySelector(`[data-st="${r.id}"]`);
+      const stEl = root.querySelector(`[data-state="${r.id}"]`);
       if (stEl && !(this._drag && this._drag.r === r)) stEl.textContent = st;
       const pill = root.querySelector(`[data-door="${r.id}"]`); if (pill) pill.hidden = !door;
-      root.querySelectorAll(`[data-k^="${r.id}|"]`).forEach(b => {
-        const k = r.buttons[+b.dataset.k.split("|")[1]];
+      root.querySelectorAll(`[data-btn^="${r.id}|"]`).forEach(b => {
+        const k = r.buttons[+b.dataset.btn.split("|")[1]];
         const lock = door && this._buttonLowers(r, k);
         b.classList.toggle("lock", lock);
         b.querySelector("ha-icon").setAttribute("icon", lock ? "mdi:lock" : (k.icon || "mdi:blinds"));
       });
     });
-    const hus = root.querySelector("[data-hus]");
-    if (hus) hus.textContent = t.roomsDown(down, this._rooms.length) + (open.length ? ` · ${t.doorOpenList(open.join(", "))}` : "");
+    const house = root.querySelector("[data-house]");
+    if (house) house.textContent = t.roomsDown(down, this._rooms.length) + (open.length ? ` · ${t.doorOpenList(open.join(", "))}` : "");
   }
 
   // ---------- actions ----------
@@ -684,26 +684,26 @@ class TdbuBlindCard extends HTMLElement {
   }
 
   _onClick(e) {
-    const el = this._find(e, "[data-k],[data-alle],[data-menu],[data-m]");
-    const mn = this.shadowRoot.querySelector(".mn");
+    const el = this._find(e, "[data-btn],[data-all],[data-menu],[data-menu-item]");
+    const mn = this.shadowRoot.querySelector(".menu");
     if (!el) { if (mn) mn.hidden = true; return; }
     const t = this._t;
     if (el.dataset.menu !== undefined) { mn.hidden = !mn.hidden; return; }
-    if (el.dataset.m !== undefined) {
-      const m = this._config.menu[+el.dataset.m]; mn.hidden = true;
+    if (el.dataset.menuItem !== undefined) {
+      const m = this._config.menu[+el.dataset.menuItem]; mn.hidden = true;
       this._runEntity(m.entity, m.data);
-      this._say("hus", t.started(m.name || m.entity));
+      this._say("house", t.started(m.name || m.entity));
       return;
     }
-    if (el.dataset.alle) {
-      const up = el.dataset.alle === "up";
+    if (el.dataset.all) {
+      const up = el.dataset.all === "up";
       this._runEntity(up ? this._config.all_up : this._config.all_down);
       this._flash(el);
       const skip = up ? [] : this._rooms.filter(r => this._doorOpen(r)).map(r => this._roomName(r));
-      this._say("hus", skip.length ? t.skipped(skip.join(", ")) : (up ? t.allGoingUp : t.allGoingDown));
+      this._say("house", skip.length ? t.skipped(skip.join(", ")) : (up ? t.allGoingUp : t.allGoingDown));
       return;
     }
-    const [rid, i] = el.dataset.k.split("|");
+    const [rid, i] = el.dataset.btn.split("|");
     const r = this._rooms.find(x => x.id === rid); const b = r.buttons[+i];
     if (this._doorOpen(r) && this._buttonLowers(r, b)) { this._say(rid, t.doorBlocked); return; }
     if (b.action === "stop" && this._tiltOnly(r)) {
@@ -739,16 +739,16 @@ class TdbuBlindCard extends HTMLElement {
   }
 
   _onDown(e) {
-    const g = this._find(e, "[data-g]"); if (!g) return;
-    const [rid, tg, w] = g.dataset.g.split("|");
+    const g = this._find(e, "[data-grip]"); if (!g) return;
+    const [rid, tg, w] = g.dataset.grip.split("|");
     const r = this._rooms.find(x => x.id === rid);
     const idx = tg === "all" ? r.panes.map((_, i) => i) : [+tg];
     const cur = r.panes.map(p => this._pane(p));
     if (idx.some(i => !cur[i])) return;
-    const fr = this.shadowRoot.querySelector(`[data-fr="${rid}|${tg}"]`);
+    const fr = this.shadowRoot.querySelector(`[data-frame="${rid}|${tg}"]`);
     this._drag = { r, tg, w, idx, rect: fr.getBoundingClientRect(), start: cur.map(x => x && { ...x }), vals: cur.map(x => x && { ...x }), blocked: false };
     try { g.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events without an active pointer */ }
-    this.shadowRoot.querySelector(`[data-rum="${rid}"]`).classList.add("dragging");
+    this.shadowRoot.querySelector(`[data-room="${rid}"]`).classList.add("dragging");
     e.preventDefault();
   }
 
@@ -777,7 +777,7 @@ class TdbuBlindCard extends HTMLElement {
     } else this._apply(Math.round((e.clientY - d.rect.top) / d.rect.height * 100));
     this._update();
     const t = this._t;
-    const st = this.shadowRoot.querySelector(`[data-st="${d.r.id}"]`);
+    const st = this.shadowRoot.querySelector(`[data-state="${d.r.id}"]`);
     const who = d.tg === "all" ? (d.r.split ? t.both : "") : (d.r.panes[+d.tg].name || (+d.tg ? t.right : t.left));
     const cov = Math.round(d.vals[d.idx[0]].b - d.vals[d.idx[0]].t);
     if (st) st.textContent = `${d.r.curtain ? t.curtain : d.w === "t" ? t.topRail : t.bottomRail}${who ? " · " + who.toLowerCase() : ""} · ${t.covered(cov)}`;
@@ -786,7 +786,7 @@ class TdbuBlindCard extends HTMLElement {
   _onUp(e, cancel) {
     const d = this._drag; if (!d) return;
     this._drag = null;
-    this.shadowRoot.querySelector(`[data-rum="${d.r.id}"]`).classList.remove("dragging");
+    this.shadowRoot.querySelector(`[data-room="${d.r.id}"]`).classList.remove("dragging");
     if (!cancel) this._send(d);
     this._update();
   }
@@ -809,8 +809,8 @@ class TdbuBlindCard extends HTMLElement {
 
   _onKey(e) {
     const t = e.composedPath()[0];
-    if (!t.dataset || !t.dataset.g) return;
-    const [rid, tg, w] = t.dataset.g.split("|");
+    if (!t.dataset || !t.dataset.grip) return;
+    const [rid, tg, w] = t.dataset.grip.split("|");
     const r = this._rooms.find(x => x.id === rid); if (!r) return;
     // A curtain handle moves sideways: the arrow towards the closed side closes the curtain.
     const side = r.curtain ? (r.curtainOpen === "right" ? -5 : 5) : 0;
@@ -827,121 +827,121 @@ class TdbuBlindCard extends HTMLElement {
   }
 }
 
-TdbuBlindCard.css = `
-:host{display:block;--gl:color-mix(in srgb,var(--primary-color,#03a9f4) 16%,var(--card-background-color,#fff));
-  --fab:var(--tdbu-fabric-color,color-mix(in srgb,#c8935a 40%,var(--card-background-color,#fff)));--frm:var(--tdbu-frame-color,color-mix(in srgb,var(--primary-text-color,#222) 42%,transparent));
-  --rail:var(--tdbu-rail-color,color-mix(in srgb,var(--primary-text-color,#222) 72%,transparent));--soft:color-mix(in srgb,var(--primary-text-color,#222) 6%,transparent);
+WindowCoverCard.css = `
+:host{display:block;--glass:color-mix(in srgb,var(--primary-color,#03a9f4) 16%,var(--card-background-color,#fff));
+  --fabric:var(--window-cover-fabric-color,var(--tdbu-fabric-color,color-mix(in srgb,#c8935a 40%,var(--card-background-color,#fff))));--frame:var(--window-cover-frame-color,var(--tdbu-frame-color,color-mix(in srgb,var(--primary-text-color,#222) 42%,transparent)));
+  --rail:var(--window-cover-rail-color,var(--tdbu-rail-color,color-mix(in srgb,var(--primary-text-color,#222) 72%,transparent)));--soft:color-mix(in srgb,var(--primary-text-color,#222) 6%,transparent);
   --warn:var(--warning-color,#ffa600);
   /* A faint edge so dark rails and the headrail stay visible on a dark theme. */
   --edge:color-mix(in srgb,var(--primary-text-color,#222) 16%,transparent)}
 ha-card{padding:14px 16px}
-@media (max-width:480px){ha-card.rum{padding:12px 10px}}
-.hus{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.ico{width:38px;height:38px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--secondary-text-color);flex:none;--mdc-icon-size:20px}
-.tt{flex:1;min-width:150px}.nm{font-size:15px;font-weight:500;color:var(--primary-text-color)}
-.hus .tt{min-width:120px}
-.st{font-size:12px;color:var(--secondary-text-color);min-height:16px}
-.hd{display:flex;align-items:center;gap:10px}
-.hd .tt{min-width:0}.hd .nm,.hd .st{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:480px){ha-card.room{padding:12px 10px}}
+.house{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.icon{width:38px;height:38px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--secondary-text-color);flex:none;--mdc-icon-size:20px}
+.title{flex:1;min-width:150px}.name{font-size:15px;font-weight:500;color:var(--primary-text-color)}
+.house .title{min-width:120px}
+.state{font-size:12px;color:var(--secondary-text-color);min-height:16px}
+.head{display:flex;align-items:center;gap:10px}
+.head .title{min-width:0}.head .name,.head .state{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Narrow cards (e.g. three side by side on a phone): no icon, centred title, less padding. */
-.rum{container-type:inline-size}
-@container (max-width:200px){.hd .ico{display:none}.hd{text-align:center}.hd .nm{font-size:14px}}
+.room{container-type:inline-size}
+@container (max-width:200px){.head .icon{display:none}.head{text-align:center}.head .name{font-size:14px}}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 8px;border-radius:8px;color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent);--mdc-icon-size:14px}
-.pill[hidden],.rl[hidden],.mn[hidden]{display:none}
+.pill[hidden],.rail[hidden],.menu[hidden]{display:none}
 .floor{display:flex;align-items:center;gap:8px;margin:20px 4px 8px;font-size:16px;font-weight:500;color:var(--primary-text-color);--mdc-icon-size:20px}
 .floor ha-icon{color:var(--secondary-text-color)}
 .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:12px}
 .rooms>*{min-width:0}
 .rooms.single{grid-template-columns:minmax(0,1fr)}
-.win{display:flex;gap:12px;margin-top:14px;align-items:flex-start;justify-content:center}
-.col{display:flex;flex-direction:column;align-items:center}
-.sep{width:1px;align-self:stretch;background:var(--divider-color,rgba(0,0,0,.12));margin:0 2px}
-/* Window: the frame (kozijn) with a sash (raamvleugel) per pane, a thin glazing bead and a sill (vensterbank). */
-.fr{position:relative;height:124px;border:4px solid var(--frm);border-radius:2px;display:flex;gap:4px;background:var(--frm);touch-action:none;
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--frm) 78%,#000)}
-.sa{position:absolute;inset:0;border:3px solid var(--frm);pointer-events:none;
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--frm) 82%,#000),inset 0 0 0 1px color-mix(in srgb,var(--frm) 68%,#000)}
-.sill{height:5px;border-radius:1px 1px 2px 2px;background:var(--frm);margin-top:1px;box-shadow:0 2px 0 color-mix(in srgb,var(--frm) 72%,#000)}
-.fr.simple{border-width:2px;border-radius:4px;gap:3px;box-shadow:none}
+.window{display:flex;gap:12px;margin-top:14px;align-items:flex-start;justify-content:center}
+.column{display:flex;flex-direction:column;align-items:center}
+.divider{width:1px;align-self:stretch;background:var(--divider-color,rgba(0,0,0,.12));margin:0 2px}
+/* Window: the frame with a sash per pane, a thin glazing bead and a sill. */
+.frame{position:relative;height:124px;border:4px solid var(--frame);border-radius:2px;display:flex;gap:4px;background:var(--frame);touch-action:none;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 78%,#000)}
+.sash{position:absolute;inset:0;border:3px solid var(--frame);pointer-events:none;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 82%,#000),inset 0 0 0 1px color-mix(in srgb,var(--frame) 68%,#000)}
+.sill{height:5px;border-radius:1px 1px 2px 2px;background:var(--frame);margin-top:1px;box-shadow:0 2px 0 color-mix(in srgb,var(--frame) 72%,#000)}
+.frame.simple{border-width:2px;border-radius:4px;gap:3px;box-shadow:none}
 .sill.simple{height:4px;border-radius:2px;margin-top:3px;box-shadow:none}
-.pn{position:relative;flex:1;background:var(--gl);overflow:hidden}
-.dr{position:absolute;inset:0;background:var(--drops,none);background-size:60px 60px;pointer-events:none;transition:--mt .45s,--mb .45s;
-  -webkit-mask-image:linear-gradient(to bottom,#000 var(--mt,0%),transparent var(--mt,0%),transparent var(--mb,0%),#000 var(--mb,0%));
-  mask-image:linear-gradient(to bottom,#000 var(--mt,0%),transparent var(--mt,0%),transparent var(--mb,0%),#000 var(--mb,0%))}
-.dragging .dr{transition:none}
-.fb{position:absolute;left:0;right:0;background:var(--fab);opacity:var(--fab-op,1);transition:top .45s,height .45s}
-.fb.pl{background-image:repeating-linear-gradient(to bottom,transparent 0 3px,color-mix(in srgb,var(--rail) 14%,transparent) 3px 4px)}
-.hr{height:6px;border-radius:2px 2px 1px 1px;background:var(--rail);box-shadow:0 0 0 1px var(--edge);position:relative;z-index:1}
+.pane{position:relative;flex:1;background:var(--glass);overflow:hidden}
+.drops{position:absolute;inset:0;background:var(--drops,none);background-size:60px 60px;pointer-events:none;transition:--wcc-drops-top .45s,--wcc-drops-bottom .45s;
+  -webkit-mask-image:linear-gradient(to bottom,#000 var(--wcc-drops-top,0%),transparent var(--wcc-drops-top,0%),transparent var(--wcc-drops-bottom,0%),#000 var(--wcc-drops-bottom,0%));
+  mask-image:linear-gradient(to bottom,#000 var(--wcc-drops-top,0%),transparent var(--wcc-drops-top,0%),transparent var(--wcc-drops-bottom,0%),#000 var(--wcc-drops-bottom,0%))}
+.dragging .drops{transition:none}
+.fabric{position:absolute;left:0;right:0;background:var(--fabric);opacity:var(--fabric-opacity,1);transition:top .45s,height .45s}
+.fabric.pleats{background-image:repeating-linear-gradient(to bottom,transparent 0 3px,color-mix(in srgb,var(--rail) 14%,transparent) 3px 4px)}
+.headrail{height:6px;border-radius:2px 2px 1px 1px;background:var(--rail);box-shadow:0 0 0 1px var(--edge);position:relative;z-index:1}
 /* Roller blind: a round roll in a cassette. Roller shutter: a box above the window and slats outside the glass. */
-.hr.roller{height:9px;border-radius:5px 5px 2px 2px;background:linear-gradient(to bottom,color-mix(in srgb,var(--rail) 70%,#fff) 0,var(--rail) 60%)}
-.hr.shutter{height:12px;border-radius:2px;background:var(--frm);box-shadow:0 0 0 1px color-mix(in srgb,var(--frm) 75%,#000),inset 0 -2px 0 color-mix(in srgb,var(--frm) 80%,#000)}
-.fb.roller{box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 25%,transparent)}
-.fb.shutter{background-image:repeating-linear-gradient(to bottom,color-mix(in srgb,#fff 18%,transparent) 0 1px,transparent 1px 5px,color-mix(in srgb,#000 22%,transparent) 5px 6px)}
-.pn.out .sa{z-index:1}
+.headrail.roller{height:9px;border-radius:5px 5px 2px 2px;background:linear-gradient(to bottom,color-mix(in srgb,var(--rail) 70%,#fff) 0,var(--rail) 60%)}
+.headrail.shutter{height:12px;border-radius:2px;background:var(--frame);box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 75%,#000),inset 0 -2px 0 color-mix(in srgb,var(--frame) 80%,#000)}
+.fabric.roller{box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 25%,transparent)}
+.fabric.shutter{background-image:repeating-linear-gradient(to bottom,color-mix(in srgb,#fff 18%,transparent) 0 1px,transparent 1px 5px,color-mix(in srgb,#000 22%,transparent) 5px 6px)}
+.pane.outside .sash{z-index:1}
 /* Venetian blind: slats that open with the tilt (--open 0 = closed, 1 = fully open). */
-.fb.venetian{--sl:calc(6px * (1 - var(--open,0) * .75));background:repeating-linear-gradient(to bottom,var(--fab) 0 var(--sl),color-mix(in srgb,#000 18%,var(--fab)) var(--sl) calc(var(--sl) + .7px),transparent calc(var(--sl) + .7px) 6px)}
+.fabric.venetian{--slat:calc(6px * (1 - var(--open,0) * .75));background:repeating-linear-gradient(to bottom,var(--fabric) 0 var(--slat),color-mix(in srgb,#000 18%,var(--fabric)) var(--slat) calc(var(--slat) + .7px),transparent calc(var(--slat) + .7px) 6px)}
 /* Curtains: a rod with finials, gathered folds, a round handle on the inner edge. */
-.hr.curtain{height:3px;border-radius:2px;margin-bottom:2px;position:relative}
-.hr.curtain::before,.hr.curtain::after{content:"";position:absolute;top:-2px;width:7px;height:7px;border-radius:50%;background:var(--rail)}
-.hr.curtain::before{left:-3px}.hr.curtain::after{right:-3px}
-.cw2{position:absolute;top:calc(-1 * var(--ftop,4px));bottom:-3px;pointer-events:none}
-.cu{position:absolute;top:0;bottom:0;background:var(--fab);opacity:var(--fab-op,1);transition:width .45s;
+.headrail.curtain{height:3px;border-radius:2px;margin-bottom:2px;position:relative}
+.headrail.curtain::before,.headrail.curtain::after{content:"";position:absolute;top:-2px;width:7px;height:7px;border-radius:50%;background:var(--rail)}
+.headrail.curtain::before{left:-3px}.headrail.curtain::after{right:-3px}
+.curtain-box{position:absolute;top:calc(-1 * var(--frame-top,4px));bottom:-3px;pointer-events:none}
+.curtain-panel{position:absolute;top:0;bottom:0;background:var(--fabric);opacity:var(--fabric-opacity,1);transition:width .45s;
   background-image:repeating-linear-gradient(to right,color-mix(in srgb,#fff 14%,transparent) 0 2px,transparent 2px 5px,color-mix(in srgb,#000 12%,transparent) 5px 7px)}
-.cu.cl{left:0;border-radius:0 0 3px 0}.cu.cr{right:0;border-radius:0 0 0 3px}
-.dragging .cu{transition:none}
+.curtain-panel.side-l{left:0;border-radius:0 0 3px 0}.curtain-panel.side-r{right:0;border-radius:0 0 0 3px}
+.dragging .curtain-panel{transition:none}
 /* Vertical blind: standing slats that turn with the tilt (--open 0 = closed, 1 = open). */
-.cu.vertical{--sw:calc(8px * (1 - var(--open,0) * .75));background:repeating-linear-gradient(to right,var(--fab) 0 var(--sw),color-mix(in srgb,#000 18%,var(--fab)) var(--sw) calc(var(--sw) + .7px),transparent calc(var(--sw) + .7px) 8px);bottom:0;border-radius:0}
-.gr.gv{top:50%;width:14px;height:30px;margin:0;left:50%;right:auto;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;cursor:ew-resize}
-.gr.gv b{position:static;width:10px;height:26px;border-radius:6px;transform:none}
-.tl{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--secondary-text-color);font-size:12px}
-.tl[hidden]{display:none}
-.gr[hidden]{display:none}
-.tl ha-icon{--mdc-icon-size:18px}
-.tl input{flex:1;min-width:0;accent-color:var(--primary-color,#03a9f4)}
-.tl span{min-width:34px;text-align:right}
+.curtain-panel.vertical{--slat-width:calc(8px * (1 - var(--open,0) * .75));background:repeating-linear-gradient(to right,var(--fabric) 0 var(--slat-width),color-mix(in srgb,#000 18%,var(--fabric)) var(--slat-width) calc(var(--slat-width) + .7px),transparent calc(var(--slat-width) + .7px) 8px);bottom:0;border-radius:0}
+.grip.grip-x{top:50%;width:14px;height:30px;margin:0;left:50%;right:auto;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;cursor:ew-resize}
+.grip.grip-x b{position:static;width:10px;height:26px;border-radius:6px;transform:none}
+.tilt{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--secondary-text-color);font-size:12px}
+.tilt[hidden]{display:none}
+.grip[hidden]{display:none}
+.tilt ha-icon{--mdc-icon-size:18px}
+.tilt input{flex:1;min-width:0;accent-color:var(--primary-color,#03a9f4)}
+.tilt span{min-width:34px;text-align:right}
 /* The cords are fixed: they hang from the headrail to halfway the window, with a weight at the end. */
-.cw{position:absolute;top:calc(-1 * var(--ftop,4px));height:calc(50% + var(--ftop,4px));pointer-events:none}
-.cd{position:absolute;top:0;bottom:4px;width:1px;background:var(--rail);opacity:.55}
-.cl{left:3px}.cr{right:3px}
-.wt{position:absolute;bottom:-4px;width:3px;height:8px;margin-left:-1px;border-radius:2px;background:var(--rail)}
-.wl{left:3px}.wr{right:3px;margin-right:-1px}
-.dragging .fb{transition:none}
-.fx{top:calc(-1 * var(--ftop,4px));height:var(--ftop,4px);transition:none}
-.fx[hidden]{display:none}
-.fr.simple{--ftop:2px}
-.rl{position:absolute;left:0;right:0;height:3px;background:var(--rail);pointer-events:none}
-.gr{position:absolute;left:-7px;right:-7px;height:22px;margin-top:-10px;cursor:ns-resize;touch-action:none;display:flex;align-items:center;justify-content:center;outline:none}
-.gr span{display:block;width:100%;height:4px;border-radius:2px;background:var(--rail);box-shadow:0 0 0 1px var(--edge)}
-.gr b{position:absolute;width:24px;height:11px;border-radius:6px;background:var(--card-background-color,#fff);border:1.5px solid var(--rail)}
-.gr:focus-visible b{border-color:var(--primary-color);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary-color) 35%,transparent)}
-.gr.dim{opacity:.45}
-.lb{font-size:11px;color:var(--secondary-text-color);margin-top:5px;min-height:14px}
-.seg{display:flex;border:1px solid var(--divider-color,rgba(0,0,0,.12));border-radius:10px;overflow:hidden;margin-top:14px}
-.hseg{margin-top:0}
-.kn{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;min-height:36px;padding:0 4px;border:none;background:none;color:var(--primary-text-color);font:inherit;font-size:12.5px;cursor:pointer;--mdc-icon-size:17px;white-space:nowrap}
-.kn+.kn{border-left:1px solid var(--divider-color,rgba(0,0,0,.12))}
-.kn:hover{background:var(--soft)}
-.kn.sent{background:color-mix(in srgb,var(--primary-color) 16%,transparent)}
-.kn.lock{color:var(--secondary-text-color)}
-.kn span{overflow:hidden;text-overflow:ellipsis}
-.smal .kn:not(.lock) ha-icon{display:none}
-.hseg .kn{flex:none;padding:0 12px}
+.cords{position:absolute;top:calc(-1 * var(--frame-top,4px));height:calc(50% + var(--frame-top,4px));pointer-events:none}
+.cord{position:absolute;top:0;bottom:4px;width:1px;background:var(--rail);opacity:.55}
+.cord.left{left:3px}.cord.right{right:3px}
+.weight{position:absolute;bottom:-4px;width:3px;height:8px;margin-left:-1px;border-radius:2px;background:var(--rail)}
+.weight.left{left:3px}.weight.right{right:3px;margin-right:-1px}
+.dragging .fabric{transition:none}
+.fabric-top{top:calc(-1 * var(--frame-top,4px));height:var(--frame-top,4px);transition:none}
+.fabric-top[hidden]{display:none}
+.frame.simple{--frame-top:2px}
+.rail{position:absolute;left:0;right:0;height:3px;background:var(--rail);pointer-events:none}
+.grip{position:absolute;left:-7px;right:-7px;height:22px;margin-top:-10px;cursor:ns-resize;touch-action:none;display:flex;align-items:center;justify-content:center;outline:none}
+.grip span{display:block;width:100%;height:4px;border-radius:2px;background:var(--rail);box-shadow:0 0 0 1px var(--edge)}
+.grip b{position:absolute;width:24px;height:11px;border-radius:6px;background:var(--card-background-color,#fff);border:1.5px solid var(--rail)}
+.grip:focus-visible b{border-color:var(--primary-color);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary-color) 35%,transparent)}
+.grip.dim{opacity:.45}
+.label{font-size:11px;color:var(--secondary-text-color);margin-top:5px;min-height:14px}
+.buttons{display:flex;border:1px solid var(--divider-color,rgba(0,0,0,.12));border-radius:10px;overflow:hidden;margin-top:14px}
+.house-buttons{margin-top:0}
+.btn{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;min-height:36px;padding:0 4px;border:none;background:none;color:var(--primary-text-color);font:inherit;font-size:12.5px;cursor:pointer;--mdc-icon-size:17px;white-space:nowrap}
+.btn+.btn{border-left:1px solid var(--divider-color,rgba(0,0,0,.12))}
+.btn:hover{background:var(--soft)}
+.btn.sent{background:color-mix(in srgb,var(--primary-color) 16%,transparent)}
+.btn.lock{color:var(--secondary-text-color)}
+.btn span{overflow:hidden;text-overflow:ellipsis}
+.narrow .btn:not(.lock) ha-icon{display:none}
+.house-buttons .btn{flex:none;padding:0 12px}
 .msg{font-size:12px;color:var(--warn);min-height:16px;margin-top:6px}
 .msg:empty{display:none} /* only takes room while it says something */
-.husmsg{margin:4px 4px 0}
-.mw{position:relative}
+.house-msg{margin:4px 4px 0}
+.menu-wrap{position:relative}
 .dots{border:none;background:none;color:var(--secondary-text-color);cursor:pointer;padding:6px;border-radius:50%;--mdc-icon-size:20px}
 .dots:hover{background:var(--soft)}
-.mn{position:absolute;right:0;top:38px;z-index:5;min-width:220px;background:var(--card-background-color,#fff);border:1px solid var(--divider-color,rgba(0,0,0,.12));border-radius:10px;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-.mi{display:flex;align-items:center;gap:8px;width:100%;border:none;background:none;color:var(--primary-text-color);font:inherit;font-size:13px;padding:8px 10px;border-radius:8px;cursor:pointer;--mdc-icon-size:18px;text-align:left}
-.mi:hover{background:var(--soft)}
+.menu{position:absolute;right:0;top:38px;z-index:5;min-width:220px;background:var(--card-background-color,#fff);border:1px solid var(--divider-color,rgba(0,0,0,.12));border-radius:10px;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.menu-item{display:flex;align-items:center;gap:8px;width:100%;border:none;background:none;color:var(--primary-text-color);font:inherit;font-size:13px;padding:8px 10px;border-radius:8px;cursor:pointer;--mdc-icon-size:18px;text-align:left}
+.menu-item:hover{background:var(--soft)}
 `;
 
 /* ======================================================================================
  * Visual editor
  * ====================================================================================== */
 
-const ED = {
+const EDITOR_STRINGS = {
   en: {
     bt_card: "Same as the card",
     bt_vertical: "Vertical blind",
@@ -1328,7 +1328,7 @@ const ED = {
     standardButtons: "São usados os botões padrão: subir, parar e descer.",
   },
 };
-ED.no = ED.nn = ED.nb;
+EDITOR_STRINGS.no = EDITOR_STRINGS.nn = EDITOR_STRINGS.nb;
 
 async function ensureHaForm() {
   if (customElements.get("ha-form") && customElements.get("ha-entity-picker")) return;
@@ -1339,7 +1339,7 @@ async function ensureHaForm() {
   } catch (_) { /* older frontends load ha-form on their own */ }
 }
 
-class TdbuBlindCardEditor extends HTMLElement {
+class WindowCoverCardEditor extends HTMLElement {
   setConfig(config) {
     if (this._lastFired && JSON.stringify(config) === this._lastFired) return; // our own change coming back
     this._config = JSON.parse(JSON.stringify(config || {}));
@@ -1354,8 +1354,8 @@ class TdbuBlindCardEditor extends HTMLElement {
   connectedCallback() { ensureHaForm().then(() => this._render()); }
 
   get _lang() { return String((this._hass && ((this._hass.locale && this._hass.locale.language) || this._hass.language)) || "en").slice(0, 2); }
-  get _t() { return ED[this._lang] || ED.en; }
-  get _cardT() { return STRINGS[String(this._config.language || this._lang).slice(0, 2)] || STRINGS.en; } // the card's own texts
+  get _t() { return EDITOR_STRINGS[this._lang] || EDITOR_STRINGS.en; }
+  get _cardT() { return CARD_STRINGS[String(this._config.language || this._lang).slice(0, 2)] || CARD_STRINGS.en; } // the card's own texts
 
   _fire() {
     const c = JSON.parse(JSON.stringify(this._config));
@@ -1369,7 +1369,7 @@ class TdbuBlindCardEditor extends HTMLElement {
     const on = hasOwnStyle(target);
     const d = { custom_colors: on };
     COLOR_KEYS.forEach(([k]) => { d[k] = toRgb(target[k] !== undefined ? target[k] : card && card[k], k); });
-    d.fabric_opacity = opacity(target.fabric_opacity !== undefined ? target.fabric_opacity : card && card.fabric_opacity);
+    d.fabric_opacity = fabricOpacity(target.fabric_opacity !== undefined ? target.fabric_opacity : card && card.fabric_opacity);
     return d;
   }
   _colorSchema(title, target) {
@@ -1384,7 +1384,7 @@ class TdbuBlindCardEditor extends HTMLElement {
   _saveColors(target, v, card) {
     const was = hasOwnStyle(target);
     if (!v.custom_colors) { STYLE_KEYS.forEach(k => delete target[k]); return was; }
-    const op = was ? opacity(v.fabric_opacity) : opacity(target.fabric_opacity !== undefined ? target.fabric_opacity : card && card.fabric_opacity);
+    const op = was ? fabricOpacity(v.fabric_opacity) : fabricOpacity(target.fabric_opacity !== undefined ? target.fabric_opacity : card && card.fabric_opacity);
     if (op < 100) target.fabric_opacity = op; else if (card && card.fabric_opacity !== undefined) target.fabric_opacity = 100; else delete target.fabric_opacity;
     COLOR_KEYS.forEach(([k]) => {
       const cur = target[k] !== undefined ? target[k] : card && card[k];
@@ -1407,13 +1407,13 @@ class TdbuBlindCardEditor extends HTMLElement {
     if (!this._config) return;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const t = this._t, c = this._config, root = this.shadowRoot;
-    root.innerHTML = `<style>${TdbuBlindCardEditor.css}</style>
-      <div class="sec"><div class="h">${esc(t.general)}</div><div data-general></div></div>
-      <div class="sec"><div class="h">${esc(t.rooms)}</div><div data-rooms></div>
+    root.innerHTML = `<style>${WindowCoverCardEditor.css}</style>
+      <div class="section"><div class="heading">${esc(t.general)}</div><div data-general></div></div>
+      <div class="section"><div class="heading">${esc(t.rooms)}</div><div data-rooms></div>
         <button class="add" data-act="addRoom"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.addRoom)}</button></div>`;
 
     const general = this._form(
-      { title: c.title, show_header: c.show_header !== undefined ? c.show_header : c.rooms.length > 1, all_up: c.all_up, all_down: c.all_down, invert_top_all: cardInvTop(c), sun_glass: sunGlassOn(c), weather: c.weather, ...Object.fromEntries(LOOK_KEYS.map(k => [k, lookOn(c, {}, k)])), frame_style: frameStyle(c, {}), blind_type: blindType(c, {}), curtain_open: curtainOpen(c, {}), rain_drops: c.rain_drops !== false, ...this._colorData(c) },
+      { title: c.title, show_header: c.show_header !== undefined ? c.show_header : c.rooms.length > 1, all_up: c.all_up, all_down: c.all_down, invert_top_all: invertTopDefault(c), sun_glass: sunGlassOn(c), weather: c.weather, ...Object.fromEntries(LOOK_KEYS.map(k => [k, lookOn(c, {}, k)])), frame_style: frameStyle(c, {}), blind_type: blindType(c, {}), curtain_open: curtainOpen(c, {}), rain_drops: c.rain_drops !== false, ...this._colorData(c) },
       [
         { name: "title", selector: { text: {} } },
         { name: "show_header", selector: { boolean: {} } },
@@ -1454,7 +1454,7 @@ class TdbuBlindCardEditor extends HTMLElement {
         const hdr = c.show_header !== undefined ? !!c.show_header : c.rooms.length > 1;
         if (!!v.show_header !== hdr) c.show_header = !!v.show_header;
         const inv = !!v.invert_top_all;
-        if (inv === cardInvTop(c)) { this._fire(); return; }
+        if (inv === invertTopDefault(c)) { this._fire(); return; }
         if (inv) delete c.invert_top; else c.invert_top = false; // on is the default, so only "off" is stored
         // Rooms only store invert_top where they differ from the card.
         c.rooms.forEach(r => { if (r.invert_top !== undefined && !!r.invert_top === inv) delete r.invert_top; });
@@ -1475,12 +1475,12 @@ class TdbuBlindCardEditor extends HTMLElement {
     const det = document.createElement("details");
     det.open = this._open.has(i);
     det.addEventListener("toggle", () => { det.open ? this._open.add(i) : this._open.delete(i); });
-    det.innerHTML = `<summary><ha-icon icon="${esc(r.icon || "mdi:blinds-horizontal")}"></ha-icon><span class="sn">${esc(r.name || `${t.room} ${i + 1}`)}</span>
+    det.innerHTML = `<summary><ha-icon icon="${esc(r.icon || "mdi:blinds-horizontal")}"></ha-icon><span class="room-name">${esc(r.name || `${t.room} ${i + 1}`)}</span>
       <span class="tools">
         <button data-act="up" title="${esc(t.up)}" ${i === 0 ? "disabled" : ""}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
         <button data-act="down" title="${esc(t.downMove)}" ${i === c.rooms.length - 1 ? "disabled" : ""}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
         <button data-act="del" title="${esc(t.remove)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button></span></summary>
-      <div class="body"><div data-form></div><div class="h2">${esc(t.buttons)}</div><div data-buttons></div>
+      <div class="body"><div data-form></div><div class="subheading">${esc(t.buttons)}</div><div data-buttons></div>
       <div class="row"><button class="add" data-act="addBtn"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.addButton)}</button>
       ${Array.isArray(r.buttons) ? `<button class="add" data-act="defaults"><ha-icon icon="mdi:restore"></ha-icon>${esc(t.defaults)}</button>` : ""}</div></div>`;
 
@@ -1494,7 +1494,7 @@ class TdbuBlindCardEditor extends HTMLElement {
 
     const cover = { entity: { domain: "cover" } };
     const cardType = blindType(c, {}), roomType = blindType(c, r);
-    const roomData = () => ({ ...r, blind_type: r.blind_type || "card", curtain_open: r.curtain_open || "card", invert_top: r.invert_top !== undefined ? !!r.invert_top : cardInvTop(c), ...this._colorData(r, c) });
+    const roomData = () => ({ ...r, blind_type: r.blind_type || "card", curtain_open: r.curtain_open || "card", invert_top: r.invert_top !== undefined ? !!r.invert_top : invertTopDefault(c), ...this._colorData(r, c) });
     const form = this._form(roomData(), [
       { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] },
       { name: "floor", selector: { text: {} } },
@@ -1523,7 +1523,7 @@ class TdbuBlindCardEditor extends HTMLElement {
       Object.assign(r, colors);
       Object.entries(v).forEach(([k, val]) => { if (k !== "invert_top" && k !== "custom_colors" && !STYLE_KEYS.includes(k) && val !== "" && val !== undefined && val !== null && val !== "card") r[k] = val; });
       this._saveColors(r, v, c);
-      if (!!v.invert_top !== cardInvTop(c)) r.invert_top = !!v.invert_top; // only where the room differs from the card
+      if (!!v.invert_top !== invertTopDefault(c)) r.invert_top = !!v.invert_top; // only where the room differs from the card
       if (keep !== undefined) r.buttons = keep;
       if (!r.door) delete r.door_side; // "Door is behind" only means something with a door
       if (!!v.custom_colors !== wasOn || !!r.door !== !!keepDoor || shape() !== keepShape) { this._fire(); this._render(); return; }
@@ -1553,9 +1553,9 @@ class TdbuBlindCardEditor extends HTMLElement {
     const type = b.action === "stop" ? "stop" : b.position ? "position" : dom === "scene" ? "scene" : dom && dom !== "script" ? "entity" : "script";
     const box = document.createElement("div");
     box.className = "btn";
-    box.innerHTML = `<div class="btools"><button data-b="up" ${j === 0 ? "disabled" : ""}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
-      <button data-b="down" ${j === r.buttons.length - 1 ? "disabled" : ""}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
-      <button data-b="del"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
+    box.innerHTML = `<div class="button-tools"><button data-button-act="up" ${j === 0 ? "disabled" : ""}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+      <button data-button-act="down" ${j === r.buttons.length - 1 ? "disabled" : ""}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
+      <button data-button-act="del"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
     const schema = [
       { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] },
       { name: "btype", selector: { select: { mode: "dropdown", options: [
@@ -1587,7 +1587,7 @@ class TdbuBlindCardEditor extends HTMLElement {
       if (v.btype !== type) this._render();
     });
     box.appendChild(f);
-    const act = (k, fn) => box.querySelector(`[data-b="${k}"]`).addEventListener("click", ev => { ev.preventDefault(); fn(); this._fire(); this._render(); });
+    const act = (k, fn) => box.querySelector(`[data-button-act="${k}"]`).addEventListener("click", ev => { ev.preventDefault(); fn(); this._fire(); this._render(); });
     act("up", () => { [r.buttons[j - 1], r.buttons[j]] = [r.buttons[j], r.buttons[j - 1]]; });
     act("down", () => { [r.buttons[j + 1], r.buttons[j]] = [r.buttons[j], r.buttons[j + 1]]; });
     act("del", () => { r.buttons.splice(j, 1); });
@@ -1595,22 +1595,22 @@ class TdbuBlindCardEditor extends HTMLElement {
   }
 }
 
-TdbuBlindCardEditor.css = `
+WindowCoverCardEditor.css = `
 :host{display:block}
-.sec{margin-bottom:18px}
-.h{font-weight:500;font-size:15px;margin:4px 0 8px;color:var(--primary-text-color)}
-.h2{font-weight:500;font-size:14px;margin:14px 0 6px;color:var(--primary-text-color)}
+.section{margin-bottom:18px}
+.heading{font-weight:500;font-size:15px;margin:4px 0 8px;color:var(--primary-text-color)}
+.subheading{font-weight:500;font-size:14px;margin:14px 0 6px;color:var(--primary-text-color)}
 details{border:1px solid var(--divider-color,rgba(0,0,0,.12));border-radius:10px;margin-bottom:8px;background:var(--card-background-color)}
 summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none;--mdc-icon-size:20px;color:var(--primary-text-color)}
 summary::-webkit-details-marker{display:none}
-.sn{flex:1;font-weight:500}
-.tools,.btools{display:flex;gap:2px}
-.tools button,.btools button{border:none;background:none;cursor:pointer;color:var(--secondary-text-color);padding:4px;border-radius:50%;--mdc-icon-size:18px}
-.tools button:hover,.btools button:hover{background:color-mix(in srgb,var(--primary-text-color) 8%,transparent)}
+.room-name{flex:1;font-weight:500}
+.tools,.button-tools{display:flex;gap:2px}
+.tools button,.button-tools button{border:none;background:none;cursor:pointer;color:var(--secondary-text-color);padding:4px;border-radius:50%;--mdc-icon-size:18px}
+.tools button:hover,.button-tools button:hover{background:color-mix(in srgb,var(--primary-text-color) 8%,transparent)}
 button[disabled]{opacity:.3;cursor:default}
 .body{padding:4px 12px 12px}
-.btn{border:1px dashed var(--divider-color,rgba(0,0,0,.2));border-radius:8px;padding:6px 10px 10px;margin-bottom:8px}
-.btools{justify-content:flex-end}
+.button-box{border:1px dashed var(--divider-color,rgba(0,0,0,.2));border-radius:8px;padding:6px 10px 10px;margin-bottom:8px}
+.button-tools{justify-content:flex-end}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .add{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--divider-color,rgba(0,0,0,.2));background:none;color:var(--primary-color);border-radius:18px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px;--mdc-icon-size:18px}
 .add:hover{background:color-mix(in srgb,var(--primary-color) 8%,transparent)}
@@ -1619,10 +1619,10 @@ button[disabled]{opacity:.3;cursor:default}
 
 // Window Cover Card Pro. The old name custom:tdbu-blind-card-plus keeps working, so existing dashboards need no change.
 const define = (name, cls) => { if (!customElements.get(name)) customElements.define(name, cls); };
-define("window-cover-card-pro", TdbuBlindCard);
-define("window-cover-card-pro-editor", TdbuBlindCardEditor);
-define("tdbu-blind-card-plus", class extends TdbuBlindCard {});
-define("tdbu-blind-card-plus-editor", class extends TdbuBlindCardEditor {});
+define("window-cover-card-pro", WindowCoverCard);
+define("window-cover-card-pro-editor", WindowCoverCardEditor);
+define("tdbu-blind-card-plus", class extends WindowCoverCard {});
+define("tdbu-blind-card-plus-editor", class extends WindowCoverCardEditor {});
 
 window.customCards = window.customCards || [];
 if (!window.customCards.some(c => c.type === "window-cover-card-pro")) {
@@ -1632,4 +1632,4 @@ if (!window.customCards.some(c => c.type === "window-cover-card-pro")) {
     documentationURL: "https://github.com/sebastiaan001/window-cover-card-pro",
   });
 }
-console.info(`%c WINDOW-COVER-CARD-PRO %c ${TDBU_VERSION} `, "color:#fff;background:#8a6a45;font-weight:700", "color:#8a6a45;background:#fff");
+console.info(`%c WINDOW-COVER-CARD-PRO %c ${CARD_VERSION} `, "color:#fff;background:#8a6a45;font-weight:700", "color:#8a6a45;background:#fff");
