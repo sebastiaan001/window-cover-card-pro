@@ -152,7 +152,7 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `invert_top` | boolean | Set it for one room when it differs from the card: `false` for a top rail that reports `0` at the top of the window, such as PowerView. Applies to `top`, `left_top` and `right_top`, also on a top-down blind |
 | `blind_type`, `frame_style`, `cords`, `headrail`, `pleats` | string / boolean | This room's own look. Leave them out to use the card's |
 | `fabric_color`, `rail_color`, `frame_color`, `glass_color`, `fabric_opacity` | colour / number | This room's own colours and opacity. Leave them out to use the card's |
-| `tilt` | entity | Venetian and vertical blinds: the cover to tilt. Leave it out to tilt the bottom covers. A room with only `tilt` is a blind whose slats only turn |
+| `tilt` | entity | Venetian and vertical blinds: the cover to tilt. Leave it out to tilt the bottom covers. A room with only `tilt` is a blind whose slats only turn. With a type that doesn't tilt, the card shows a note that the tilt entity is not used |
 | `left_bottom`, `left_top` | entity | The left blind's own entities |
 | `right_bottom`, `right_top` | entity | The right blind's own entities |
 | `left_name`, `right_name` | string | Labels under the small windows. Default: Left / Right |
@@ -426,6 +426,13 @@ The card only blocks what it sends itself. Automations and scripts still need th
 - **Something else**: add `debug: true` to the card, and every command it sends is written to the browser console. Then [open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
 
 ## Changelog
+
+### 1.16.0
+
+- Editor: every room now has its own **Type of blind** (and, for curtains and vertical blinds, **Curtain opens to**). "Same as the card" keeps the card's type, so one card can show, say, pleated blinds and a curtain. Before, a room's own type could only be set in YAML.
+- A `tilt` entity on a type that doesn't tilt (pleated, roller, shutter, curtain) is no longer ignored without a word: the card says the tilt entity is not used, and the editor keeps the field visible so you can remove it.
+- Drops on the glass now disappear and reappear together with the moving fabric, instead of jumping ahead of it.
+- In all 11 languages.
 
 ### 1.15.1
 

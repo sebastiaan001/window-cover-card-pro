@@ -17,7 +17,7 @@
  * `invert_top: false` for the whole card or per room.
  */
 
-const TDBU_VERSION = "1.15.1";
+const TDBU_VERSION = "1.16.0";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
 const MOVING_MS = 120000;    // "Moving…" only while the blind has sent an update this recently
@@ -26,6 +26,7 @@ const cardInvTop = c => c.invert_top !== undefined ? !!c.invert_top : true;
 
 const STRINGS = {
   en: {
+    tiltIgnored: "Tilt entity not used: this type of blind doesn't tilt",
     slatsOpen: "Slats open", slatsClosed: "Slats closed", slatsPct: p => `Slats ${p}% open`,
     curtain: "Curtain",
     tilt: "Tilt",
@@ -40,6 +41,7 @@ const STRINGS = {
     moving: "Moving…", unknown: "Position unknown", missing: e => `Entity not found: ${e}`,
   },
   da: {
+    tiltIgnored: "Vippe-entitet bruges ikke: denne gardintype vipper ikke",
     slatsOpen: "Lameller åbne", slatsClosed: "Lameller lukkede", slatsPct: p => `Lameller ${p} % åbne`,
     curtain: "Gardin",
     tilt: "Vipning",
@@ -54,6 +56,7 @@ const STRINGS = {
     moving: "Kører…", unknown: "Position ukendt", missing: e => `Entitet findes ikke: ${e}`,
   },
   nl: {
+    tiltIgnored: "Kantel-entiteit wordt niet gebruikt: deze soort kantelt niet",
     slatsOpen: "Lamellen open", slatsClosed: "Lamellen dicht", slatsPct: p => `Lamellen ${p}% open`,
     curtain: "Gordijn",
     tilt: "Kanteling",
@@ -68,6 +71,7 @@ const STRINGS = {
     moving: "Beweegt…", unknown: "Positie onbekend", missing: e => `Entiteit niet gevonden: ${e}`,
   },
   de: {
+    tiltIgnored: "Kipp-Entität wird nicht verwendet: diese Art kippt nicht",
     slatsOpen: "Lamellen offen", slatsClosed: "Lamellen geschlossen", slatsPct: p => `Lamellen ${p} % offen`,
     curtain: "Vorhang",
     tilt: "Neigung",
@@ -82,6 +86,7 @@ const STRINGS = {
     moving: "Fährt…", unknown: "Position unbekannt", missing: e => `Entität nicht gefunden: ${e}`,
   },
   fr: {
+    tiltIgnored: "Entité d'inclinaison non utilisée : ce type ne s'incline pas",
     slatsOpen: "Lames ouvertes", slatsClosed: "Lames fermées", slatsPct: p => `Lames ouvertes à ${p} %`,
     curtain: "Rideau",
     tilt: "Inclinaison",
@@ -96,6 +101,7 @@ const STRINGS = {
     moving: "En mouvement…", unknown: "Position inconnue", missing: e => `Entité introuvable : ${e}`,
   },
   es: {
+    tiltIgnored: "Entidad de inclinación no usada: este tipo no se inclina",
     slatsOpen: "Lamas abiertas", slatsClosed: "Lamas cerradas", slatsPct: p => `Lamas abiertas al ${p} %`,
     curtain: "Cortina",
     tilt: "Inclinación",
@@ -110,6 +116,7 @@ const STRINGS = {
     moving: "En movimiento…", unknown: "Posición desconocida", missing: e => `Entidad no encontrada: ${e}`,
   },
   it: {
+    tiltIgnored: "Entità di inclinazione non usata: questo tipo non si inclina",
     slatsOpen: "Lamelle aperte", slatsClosed: "Lamelle chiuse", slatsPct: p => `Lamelle aperte al ${p}%`,
     curtain: "Tenda",
     tilt: "Inclinazione",
@@ -124,6 +131,7 @@ const STRINGS = {
     moving: "In movimento…", unknown: "Posizione sconosciuta", missing: e => `Entità non trovata: ${e}`,
   },
   pl: {
+    tiltIgnored: "Encja przechylania nie jest używana: ten typ się nie przechyla",
     slatsOpen: "Lamele otwarte", slatsClosed: "Lamele zamknięte", slatsPct: p => `Lamele otwarte w ${p}%`,
     curtain: "Zasłona",
     tilt: "Nachylenie",
@@ -138,6 +146,7 @@ const STRINGS = {
     moving: "W ruchu…", unknown: "Pozycja nieznana", missing: e => `Nie znaleziono encji: ${e}`,
   },
   sv: {
+    tiltIgnored: "Lutningsentitet används inte: den här typen lutar inte",
     slatsOpen: "Lameller öppna", slatsClosed: "Lameller stängda", slatsPct: p => `Lameller ${p} % öppna`,
     curtain: "Gardin",
     tilt: "Lutning",
@@ -152,6 +161,7 @@ const STRINGS = {
     moving: "Rör sig…", unknown: "Position okänd", missing: e => `Entiteten hittades inte: ${e}`,
   },
   nb: {
+    tiltIgnored: "Vippe-entitet brukes ikke: denne typen vipper ikke",
     slatsOpen: "Lameller åpne", slatsClosed: "Lameller lukket", slatsPct: p => `Lameller ${p} % åpne`,
     curtain: "Gardin",
     tilt: "Vipping",
@@ -166,6 +176,7 @@ const STRINGS = {
     moving: "Kjører…", unknown: "Posisjon ukjent", missing: e => `Entiteten finnes ikke: ${e}`,
   },
   pt: {
+    tiltIgnored: "Entidade de inclinação não usada: este tipo não inclina",
     slatsOpen: "Lâminas abertas", slatsClosed: "Lâminas fechadas", slatsPct: p => `Lâminas ${p}% abertas`,
     curtain: "Cortina",
     tilt: "Inclinação",
@@ -279,6 +290,9 @@ const colorStyle = (card, room) => COLOR_KEYS.map(([k, css]) => {
   const o = opacity(room.fabric_opacity !== undefined ? room.fabric_opacity : card.fabric_opacity);
   return o < 100 ? `--fab-op:${o / 100};` : "";
 })();
+
+// The drops mask uses --mt/--mb; registered as percentages they can animate along with the fabric.
+for (const name of ["--mt", "--mb"]) { try { CSS.registerProperty({ name, syntax: "<percentage>", inherits: false, initialValue: "0%" }); } catch (_) { /* already registered or not supported */ } }
 
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
@@ -426,6 +440,7 @@ class TdbuBlindCard extends HTMLElement {
         <div class="win"><div class="col">${frame(r, "all", r.split ? 120 : 64)}${r.split ? `<div class="lb">${esc(t.both)}</div>` : ""}</div>${minis}</div>
         ${TILTING.includes(blindType(c, k)) ? `<div class="tl" data-tl="${r.id}" hidden><ha-icon icon="mdi:blinds-horizontal"></ha-icon><input type="range" min="0" max="100" step="5" data-tilt="${r.id}" aria-label="${esc(t.tilt)}"><span data-tv="${r.id}"></span></div>` : ""}
         ${btns ? `<div class="seg">${btns}</div>` : ""}
+        ${k.tilt && !TILTING.includes(blindType(c, k)) ? `<div class="msg">${esc(t.tiltIgnored)}</div>` : ""}
         <div class="msg" data-msg="${r.id}"></div>
       </ha-card>`;
     };
@@ -594,7 +609,8 @@ class TdbuBlindCard extends HTMLElement {
         const d = f.parentElement.querySelector(".dr");
         if (d) {
           const t0 = x ? x.t : 0, b0 = x ? x.b : 0;
-          d.style.webkitMaskImage = d.style.maskImage = b0 > t0 ? `linear-gradient(to bottom,#000 ${t0}%,transparent ${t0}%,transparent ${b0}%,#000 ${b0}%)` : "none";
+          // --mt/--mb animate with the fabric (registered below), so the drops don't vanish before the fabric arrives.
+          d.style.setProperty("--mt", `${b0 > t0 ? t0 : 0}%`); d.style.setProperty("--mb", `${b0 > t0 ? b0 : 0}%`);
         }
       });
       root.querySelectorAll(`[data-rl^="${r.id}|"]`).forEach(l => {
@@ -849,7 +865,10 @@ ha-card{padding:14px 16px}
 .fr.simple{border-width:2px;border-radius:4px;gap:3px;box-shadow:none}
 .sill.simple{height:4px;border-radius:2px;margin-top:3px;box-shadow:none}
 .pn{position:relative;flex:1;background:var(--gl);overflow:hidden}
-.dr{position:absolute;inset:0;background:var(--drops,none);background-size:60px 60px;pointer-events:none}
+.dr{position:absolute;inset:0;background:var(--drops,none);background-size:60px 60px;pointer-events:none;transition:--mt .45s,--mb .45s;
+  -webkit-mask-image:linear-gradient(to bottom,#000 var(--mt,0%),transparent var(--mt,0%),transparent var(--mb,0%),#000 var(--mb,0%));
+  mask-image:linear-gradient(to bottom,#000 var(--mt,0%),transparent var(--mt,0%),transparent var(--mb,0%),#000 var(--mb,0%))}
+.dragging .dr{transition:none}
 .fb{position:absolute;left:0;right:0;background:var(--fab);opacity:var(--fab-op,1);transition:top .45s,height .45s}
 .fb.pl{background-image:repeating-linear-gradient(to bottom,transparent 0 3px,color-mix(in srgb,var(--rail) 14%,transparent) 3px 4px)}
 .hr{height:6px;border-radius:2px 2px 1px 1px;background:var(--rail);box-shadow:0 0 0 1px var(--edge);position:relative;z-index:1}
@@ -924,6 +943,7 @@ ha-card{padding:14px 16px}
 
 const ED = {
   en: {
+    bt_card: "Same as the card",
     bt_vertical: "Vertical blind",
     bt_curtain: "Curtain", curtain_open: "Curtain opens to", co_center: "Middle (two halves)", co_left: "Left", co_right: "Right",
     bt_venetian: "Venetian blind", tilt: "Tilt entity (optional)", tilt_help: "Leave empty to tilt the bottom covers",
@@ -958,6 +978,7 @@ const ED = {
     standardButtons: "Standard buttons are used: up, stop and down.",
   },
   da: {
+    bt_card: "Samme som kortet",
     bt_vertical: "Lodret lamelgardin",
     bt_curtain: "Gardin", curtain_open: "Gardinet åbner mod", co_center: "Midten (to halvdele)", co_left: "Venstre", co_right: "Højre",
     bt_venetian: "Persienne", tilt: "Vippe-entitet (valgfri)", tilt_help: "Lad den være tom for at vippe de nederste skinner",
@@ -992,6 +1013,7 @@ const ED = {
     standardButtons: "Standardknapperne bruges: op, stop og ned.",
   },
   nl: {
+    bt_card: "Zoals de kaart",
     bt_vertical: "Verticale lamellen",
     bt_curtain: "Gordijn", curtain_open: "Gordijn gaat open naar", co_center: "Midden (twee delen)", co_left: "Links", co_right: "Rechts",
     bt_venetian: "Jaloezie", tilt: "Kantel-entiteit (optioneel)", tilt_help: "Laat leeg om de onderlatten te kantelen",
@@ -1026,6 +1048,7 @@ const ED = {
     standardButtons: "De standaardknoppen worden gebruikt: omhoog, stop en omlaag.",
   },
   de: {
+    bt_card: "Wie die Karte",
     bt_vertical: "Lamellenvorhang",
     bt_curtain: "Vorhang", curtain_open: "Vorhang öffnet nach", co_center: "Mitte (zwei Hälften)", co_left: "Links", co_right: "Rechts",
     bt_venetian: "Jalousie", tilt: "Neigungs-Entität (optional)", tilt_help: "Leer lassen, um die unteren Schienen zu neigen",
@@ -1060,6 +1083,7 @@ const ED = {
     standardButtons: "Es werden die Standardtasten verwendet: hoch, stopp und runter.",
   },
   fr: {
+    bt_card: "Comme la carte",
     bt_vertical: "Store à bandes verticales",
     bt_curtain: "Rideau", curtain_open: "Le rideau s’ouvre vers", co_center: "Milieu (deux pans)", co_left: "Gauche", co_right: "Droite",
     bt_venetian: "Store vénitien", tilt: "Entité d’inclinaison (facultatif)", tilt_help: "Laisser vide pour incliner les rails du bas",
@@ -1094,6 +1118,7 @@ const ED = {
     standardButtons: "Les boutons standard sont utilisés : monter, stop et descendre.",
   },
   es: {
+    bt_card: "Igual que la tarjeta",
     bt_vertical: "Cortina de lamas verticales",
     bt_curtain: "Cortina", curtain_open: "La cortina se abre hacia", co_center: "Centro (dos partes)", co_left: "Izquierda", co_right: "Derecha",
     bt_venetian: "Veneciana", tilt: "Entidad de inclinación (opcional)", tilt_help: "Déjalo vacío para inclinar los rieles inferiores",
@@ -1128,6 +1153,7 @@ const ED = {
     standardButtons: "Se usan los botones estándar: subir, parar y bajar.",
   },
   it: {
+    bt_card: "Come la scheda",
     bt_vertical: "Tenda a bande verticali",
     bt_curtain: "Tenda", curtain_open: "La tenda si apre verso", co_center: "Centro (due teli)", co_left: "Sinistra", co_right: "Destra",
     bt_venetian: "Veneziana", tilt: "Entità di inclinazione (facoltativa)", tilt_help: "Lascia vuoto per inclinare i binari inferiori",
@@ -1162,6 +1188,7 @@ const ED = {
     standardButtons: "Vengono usati i pulsanti standard: su, stop e giù.",
   },
   pl: {
+    bt_card: "Jak karta",
     bt_vertical: "Żaluzja pionowa",
     bt_curtain: "Zasłona", curtain_open: "Zasłona otwiera się w", co_center: "Środek (dwie połowy)", co_left: "Lewo", co_right: "Prawo",
     bt_venetian: "Żaluzja", tilt: "Encja nachylenia (opcjonalnie)", tilt_help: "Zostaw puste, aby nachylać dolne listwy",
@@ -1196,6 +1223,7 @@ const ED = {
     standardButtons: "Używane są standardowe przyciski: góra, stop i dół.",
   },
   sv: {
+    bt_card: "Samma som kortet",
     bt_vertical: "Lamellgardin",
     bt_curtain: "Gardin", curtain_open: "Gardinen öppnas åt", co_center: "Mitten (två halvor)", co_left: "Vänster", co_right: "Höger",
     bt_venetian: "Persienn", tilt: "Lutningsentitet (valfri)", tilt_help: "Lämna tomt för att luta de nedre skenorna",
@@ -1230,6 +1258,7 @@ const ED = {
     standardButtons: "Standardknapparna används: upp, stopp och ner.",
   },
   nb: {
+    bt_card: "Samme som kortet",
     bt_vertical: "Vertikal lamellgardin",
     bt_curtain: "Gardin", curtain_open: "Gardinen åpnes mot", co_center: "Midten (to halvdeler)", co_left: "Venstre", co_right: "Høyre",
     bt_venetian: "Persienne", tilt: "Vippe-entitet (valgfri)", tilt_help: "La stå tomt for å vippe de nedre skinnene",
@@ -1264,6 +1293,7 @@ const ED = {
     standardButtons: "Standardknappene brukes: opp, stopp og ned.",
   },
   pt: {
+    bt_card: "Igual ao cartão",
     bt_vertical: "Lâminas verticais",
     bt_curtain: "Cortina", curtain_open: "A cortina abre para", co_center: "Centro (duas partes)", co_left: "Esquerda", co_right: "Direita",
     bt_venetian: "Persiana veneziana", tilt: "Entidade de inclinação (opcional)", tilt_help: "Deixe vazio para inclinar as calhas inferiores",
@@ -1463,12 +1493,17 @@ class TdbuBlindCardEditor extends HTMLElement {
     tools("del", () => { c.rooms.splice(i, 1); this._open = new Set([...this._open].filter(x => x !== i).map(x => x > i ? x - 1 : x)); this._fire(); this._render(); });
 
     const cover = { entity: { domain: "cover" } };
-    const roomData = () => ({ ...r, invert_top: r.invert_top !== undefined ? !!r.invert_top : cardInvTop(c), ...this._colorData(r, c) });
+    const cardType = blindType(c, {}), roomType = blindType(c, r);
+    const roomData = () => ({ ...r, blind_type: r.blind_type || "card", curtain_open: r.curtain_open || "card", invert_top: r.invert_top !== undefined ? !!r.invert_top : cardInvTop(c), ...this._colorData(r, c) });
     const form = this._form(roomData(), [
       { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] },
       { name: "floor", selector: { text: {} } },
+      // The type of this room: the card's type unless chosen here.
+      { name: "blind_type", selector: { select: { mode: "dropdown", options: [{ value: "card", label: `${t.bt_card} (${t["bt_" + cardType]})` }, ...BLIND_TYPES.map(v => ({ value: v, label: t["bt_" + v] }))] } } },
+      ...(SIDEWAYS.includes(roomType) ? [{ name: "curtain_open", selector: { select: { mode: "dropdown", options: [{ value: "card", label: `${t.bt_card} (${t["co_" + curtainOpen(c, {})]})` }, ...["center", "left", "right"].map(v => ({ value: v, label: t["co_" + v] }))] } } }] : []),
       { name: "bottom", selector: cover },
-      ...(TILTING.includes(blindType(c, r)) ? [{ name: "tilt", selector: cover }] : []),
+      // Also shown when a tilt entity is set on a type that doesn't tilt, so it can be removed.
+      ...(TILTING.includes(roomType) || r.tilt ? [{ name: "tilt", selector: cover }] : []),
       { name: "top", selector: cover },
       ...(hasTopRail(r) ? [{ name: "invert_top", selector: { boolean: {} } }] : []),
       { type: "expandable", name: "individual", flatten: true, title: t.individual, expanded: !!(r.left_bottom || r.right_bottom), schema: [
@@ -1481,17 +1516,17 @@ class TdbuBlindCardEditor extends HTMLElement {
         { value: "both", label: t.side_both }, { value: "left", label: t.side_left }, { value: "right", label: t.side_right }] } } }] : []),
       this._colorSchema("room_colors", r),
     ], v => {
-      const keep = r.buttons, keepDoor = r.door, keepShape = `${hasBottom(r)}|${hasTopRail(r)}`, colors = {};
+      const keep = r.buttons, keepDoor = r.door, shape = () => `${hasBottom(r)}|${hasTopRail(r)}|${blindType(c, r)}|${!!r.tilt}`, keepShape = shape(), colors = {};
       STYLE_KEYS.forEach(k => { if (r[k] !== undefined) colors[k] = r[k]; });
       const wasOn = this._colorData(r, c).custom_colors;
       Object.keys(r).forEach(k => delete r[k]);
       Object.assign(r, colors);
-      Object.entries(v).forEach(([k, val]) => { if (k !== "invert_top" && k !== "custom_colors" && !STYLE_KEYS.includes(k) && val !== "" && val !== undefined && val !== null) r[k] = val; });
+      Object.entries(v).forEach(([k, val]) => { if (k !== "invert_top" && k !== "custom_colors" && !STYLE_KEYS.includes(k) && val !== "" && val !== undefined && val !== null && val !== "card") r[k] = val; });
       this._saveColors(r, v, c);
       if (!!v.invert_top !== cardInvTop(c)) r.invert_top = !!v.invert_top; // only where the room differs from the card
       if (keep !== undefined) r.buttons = keep;
       if (!r.door) delete r.door_side; // "Door is behind" only means something with a door
-      if (!!v.custom_colors !== wasOn || !!r.door !== !!keepDoor || `${hasBottom(r)}|${hasTopRail(r)}` !== keepShape) { this._fire(); this._render(); return; }
+      if (!!v.custom_colors !== wasOn || !!r.door !== !!keepDoor || shape() !== keepShape) { this._fire(); this._render(); return; }
       form.data = roomData();
       det.querySelector(".sn").textContent = r.name || `${t.room} ${i + 1}`;
       this._fire();
