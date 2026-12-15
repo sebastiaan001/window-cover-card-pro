@@ -17,7 +17,7 @@
  * `invert_top: false` for the whole card or per room.
  */
 
-const CARD_VERSION = "1.18.0";
+const CARD_VERSION = "2.0.0-beta.1";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
 const MOVING_MS = 120000;    // "Moving…" only while the blind has sent an update this recently
@@ -26,6 +26,7 @@ const invertTopDefault = c => c.invert_top !== undefined ? !!c.invert_top : true
 
 const CARD_STRINGS = {
   en: {
+    extendBtn: "Extend", retractBtn: "Retract", isExtended: "Extended", isRetracted: "Retracted", extendedPct: p => `Extended ${p}%`, batteryLow: "Battery low", sunOn: "Sun",
     tiltIgnored: "Tilt entity not used: this type of blind doesn't tilt",
     slatsOpen: "Slats open", slatsClosed: "Slats closed", slatsPct: p => `Slats ${p}% open`,
     curtain: "Curtain",
@@ -41,6 +42,7 @@ const CARD_STRINGS = {
     moving: "Moving…", unknown: "Position unknown", missing: e => `Entity not found: ${e}`,
   },
   da: {
+    extendBtn: "Rul ud", retractBtn: "Rul ind", isExtended: "Rullet ud", isRetracted: "Rullet ind", extendedPct: p => `Rullet ${p} % ud`, batteryLow: "Lavt batteri", sunOn: "Sol",
     tiltIgnored: "Vippe-entitet bruges ikke: denne gardintype vipper ikke",
     slatsOpen: "Lameller åbne", slatsClosed: "Lameller lukkede", slatsPct: p => `Lameller ${p} % åbne`,
     curtain: "Gardin",
@@ -56,6 +58,7 @@ const CARD_STRINGS = {
     moving: "Kører…", unknown: "Position ukendt", missing: e => `Entitet findes ikke: ${e}`,
   },
   nl: {
+    extendBtn: "Uitrollen", retractBtn: "Inrollen", isExtended: "Uitgerold", isRetracted: "Ingerold", extendedPct: p => `${p}% uitgerold`, batteryLow: "Batterij bijna leeg", sunOn: "Zon",
     tiltIgnored: "Kantel-entiteit wordt niet gebruikt: deze soort kantelt niet",
     slatsOpen: "Lamellen open", slatsClosed: "Lamellen dicht", slatsPct: p => `Lamellen ${p}% open`,
     curtain: "Gordijn",
@@ -71,6 +74,7 @@ const CARD_STRINGS = {
     moving: "Beweegt…", unknown: "Positie onbekend", missing: e => `Entiteit niet gevonden: ${e}`,
   },
   de: {
+    extendBtn: "Ausfahren", retractBtn: "Einfahren", isExtended: "Ausgefahren", isRetracted: "Eingefahren", extendedPct: p => `${p} % ausgefahren`, batteryLow: "Batterie schwach", sunOn: "Sonne",
     tiltIgnored: "Kipp-Entität wird nicht verwendet: diese Art kippt nicht",
     slatsOpen: "Lamellen offen", slatsClosed: "Lamellen geschlossen", slatsPct: p => `Lamellen ${p} % offen`,
     curtain: "Vorhang",
@@ -86,6 +90,7 @@ const CARD_STRINGS = {
     moving: "Fährt…", unknown: "Position unbekannt", missing: e => `Entität nicht gefunden: ${e}`,
   },
   fr: {
+    extendBtn: "Déployer", retractBtn: "Replier", isExtended: "Déployé", isRetracted: "Replié", extendedPct: p => `Déployé à ${p} %`, batteryLow: "Batterie faible", sunOn: "Soleil",
     tiltIgnored: "Entité d'inclinaison non utilisée : ce type ne s'incline pas",
     slatsOpen: "Lames ouvertes", slatsClosed: "Lames fermées", slatsPct: p => `Lames ouvertes à ${p} %`,
     curtain: "Rideau",
@@ -101,6 +106,7 @@ const CARD_STRINGS = {
     moving: "En mouvement…", unknown: "Position inconnue", missing: e => `Entité introuvable : ${e}`,
   },
   es: {
+    extendBtn: "Extender", retractBtn: "Recoger", isExtended: "Extendido", isRetracted: "Recogido", extendedPct: p => `Extendido ${p} %`, batteryLow: "Batería baja", sunOn: "Sol",
     tiltIgnored: "Entidad de inclinación no usada: este tipo no se inclina",
     slatsOpen: "Lamas abiertas", slatsClosed: "Lamas cerradas", slatsPct: p => `Lamas abiertas al ${p} %`,
     curtain: "Cortina",
@@ -116,6 +122,7 @@ const CARD_STRINGS = {
     moving: "En movimiento…", unknown: "Posición desconocida", missing: e => `Entidad no encontrada: ${e}`,
   },
   it: {
+    extendBtn: "Estendi", retractBtn: "Ritira", isExtended: "Esteso", isRetracted: "Ritirato", extendedPct: p => `Esteso al ${p}%`, batteryLow: "Batteria scarica", sunOn: "Sole",
     tiltIgnored: "Entità di inclinazione non usata: questo tipo non si inclina",
     slatsOpen: "Lamelle aperte", slatsClosed: "Lamelle chiuse", slatsPct: p => `Lamelle aperte al ${p}%`,
     curtain: "Tenda",
@@ -131,6 +138,7 @@ const CARD_STRINGS = {
     moving: "In movimento…", unknown: "Posizione sconosciuta", missing: e => `Entità non trovata: ${e}`,
   },
   pl: {
+    extendBtn: "Rozwiń", retractBtn: "Zwiń", isExtended: "Rozwinięta", isRetracted: "Zwinięta", extendedPct: p => `Rozwinięta w ${p}%`, batteryLow: "Słaba bateria", sunOn: "Słońce",
     tiltIgnored: "Encja przechylania nie jest używana: ten typ się nie przechyla",
     slatsOpen: "Lamele otwarte", slatsClosed: "Lamele zamknięte", slatsPct: p => `Lamele otwarte w ${p}%`,
     curtain: "Zasłona",
@@ -146,6 +154,7 @@ const CARD_STRINGS = {
     moving: "W ruchu…", unknown: "Pozycja nieznana", missing: e => `Nie znaleziono encji: ${e}`,
   },
   sv: {
+    extendBtn: "Fäll ut", retractBtn: "Fäll in", isExtended: "Utfälld", isRetracted: "Infälld", extendedPct: p => `Utfälld ${p} %`, batteryLow: "Lågt batteri", sunOn: "Sol",
     tiltIgnored: "Lutningsentitet används inte: den här typen lutar inte",
     slatsOpen: "Lameller öppna", slatsClosed: "Lameller stängda", slatsPct: p => `Lameller ${p} % öppna`,
     curtain: "Gardin",
@@ -161,6 +170,7 @@ const CARD_STRINGS = {
     moving: "Rör sig…", unknown: "Position okänd", missing: e => `Entiteten hittades inte: ${e}`,
   },
   nb: {
+    extendBtn: "Rull ut", retractBtn: "Rull inn", isExtended: "Rullet ut", isRetracted: "Rullet inn", extendedPct: p => `Rullet ${p} % ut`, batteryLow: "Lavt batteri", sunOn: "Sol",
     tiltIgnored: "Vippe-entitet brukes ikke: denne typen vipper ikke",
     slatsOpen: "Lameller åpne", slatsClosed: "Lameller lukket", slatsPct: p => `Lameller ${p} % åpne`,
     curtain: "Gardin",
@@ -176,6 +186,7 @@ const CARD_STRINGS = {
     moving: "Kjører…", unknown: "Posisjon ukjent", missing: e => `Entiteten finnes ikke: ${e}`,
   },
   pt: {
+    extendBtn: "Estender", retractBtn: "Recolher", isExtended: "Estendido", isRetracted: "Recolhido", extendedPct: p => `Estendido ${p}%`, batteryLow: "Bateria fraca", sunOn: "Sol",
     tiltIgnored: "Entidade de inclinação não usada: este tipo não inclina",
     slatsOpen: "Lâminas abertas", slatsClosed: "Lâminas fechadas", slatsPct: p => `Lâminas ${p}% abertas`,
     curtain: "Cortina",
@@ -211,7 +222,7 @@ const LOOK_KEYS = ["cords", "headrail", "pleats"];
 const frameStyle = (card, room) => ((room.frame_style !== undefined ? room.frame_style : card.frame_style) === "simple" ? "simple" : "realistic");
 // blind_type: "pleated" (default), "roller" (plain fabric from a roller), "shutter" (a roller shutter outside the window)
 // or "venetian" (horizontal slats that tilt, via the cover's tilt position).
-const BLIND_TYPES = ["pleated", "roller", "shutter", "venetian", "curtain", "vertical"];
+const BLIND_TYPES = ["pleated", "roller", "shutter", "venetian", "curtain", "vertical", "skylight", "awning"];
 // Types that open sideways (curtain, vertical blind) and types with a tilt slider (venetian, vertical blind).
 const SIDEWAYS = ["curtain", "vertical"], TILTING = ["venetian", "vertical"];
 // Curtains: the bottom cover is the curtain (position 100 = open). curtain_open says where the fabric gathers when open:
@@ -223,6 +234,12 @@ const TILT_BUTTONS = [
   { name: "@openBtn", icon: "mdi:blinds-open", tilt: 100 },
   { name: "@stop", icon: "mdi:stop", action: "stop" },
   { name: "@closeBtn", icon: "mdi:blinds", tilt: 0 },
+];
+// An awning: position 100 = fully extended (the fabric all the way out), 0 = retracted.
+const AWNING_BUTTONS = [
+  { name: "@extendBtn", icon: "mdi:arrow-expand-down", position: { bottom: 100 } },
+  { name: "@stop", icon: "mdi:stop", action: "stop" },
+  { name: "@retractBtn", icon: "mdi:arrow-collapse-up", position: { bottom: 0 } },
 ];
 const CURTAIN_BUTTONS = [
   { name: "@openBtn", icon: "mdi:curtains", position: { bottom: 100 } },
@@ -268,12 +285,24 @@ const glass = (weights, simple) => {
   });
   return h;
 };
+// facing: the direction the window looks out to, in degrees (0 = north, 90 = east) or as N, NE, E, SE, S, SW, W, NW.
+const COMPASS = { n: 0, ne: 45, e: 90, se: 135, s: 180, sw: 225, w: 270, nw: 315 };
+const facingDeg = v => {
+  if (v === undefined || v === null || v === "") return null;
+  const c = COMPASS[String(v).trim().toLowerCase()];
+  const n = c !== undefined ? c : parseFloat(v);
+  return Number.isFinite(n) ? ((n % 360) + 360) % 360 : null;
+};
+// Weather in which the sun doesn't shine on a window.
+const NO_SUN = ["cloudy", "fog", "rainy", "pouring", "snowy", "snowy-rainy", "hail", "lightning", "lightning-rainy", "clear-night"];
+const travelTime = c => { const n = c.travel_time === undefined ? 15 : +c.travel_time; return Number.isFinite(n) && n > 0 ? Math.min(n, 180) : 0; };
+const batteryLow = c => { const n = c.battery_low === undefined ? 20 : +c.battery_low; return Number.isFinite(n) ? n : 20; };
 const blindType = (card, room) => { const v = room.blind_type !== undefined ? room.blind_type : card.blind_type; return BLIND_TYPES.includes(v) ? v : "pleated"; };
 // Cords and pleats belong to pleated blinds: for the other types they are off unless set on.
 const lookOn = (card, room, key) => {
   const v = room[key] !== undefined ? room[key] : card[key];
   if (v !== undefined) return v !== false;
-  return key === "headrail" || blindType(card, room) === "pleated";
+  return key === "headrail" ? blindType(card, room) !== "skylight" : blindType(card, room) === "pleated"; // a skylight has no headrail
 };
 const hasBottom = r => !!(r.bottom || r.left_bottom || r.right_bottom);
 const hasTopRail = r => !!(r.top || r.left_top || r.right_top);
@@ -367,23 +396,25 @@ class WindowCoverCard extends HTMLElement {
         ? [{ name: r.left_name, top: r.left_top, bottom: r.left_bottom }, { name: r.right_name, top: r.right_top, bottom: r.right_bottom }]
         : [{ top: r.top, bottom: r.bottom }];
       const side = r.door_side || "both";
-      const doorPanes = !r.door ? [] : !split ? [0] : side === "left" ? [0] : side === "right" ? [1] : [0, 1];
-      const curtain = SIDEWAYS.includes(blindType(c, r)), tiltish = TILTING.includes(blindType(c, r));
-      panes.forEach(p => { p.tiltish = tiltish; });
+      const doorPanes = !r.door || blindType(c, r) === "awning" ? [] : !split ? [0] : side === "left" ? [0] : side === "right" ? [1] : [0, 1]; // an awning is outside: no door check
+      const curtain = SIDEWAYS.includes(blindType(c, r)), tiltish = TILTING.includes(blindType(c, r)), awning = blindType(c, r) === "awning";
+      panes.forEach(p => { p.tiltish = tiltish; p.awning = awning; });
       // Only a tilt entity: the slats cover the whole window and only turn.
       const tiltStatic = tiltish && !hasBottom(r) && !hasTopRail(r) && !!r.tilt;
-      const baseButtons = curtain ? CURTAIN_BUTTONS : defaultButtons(r);
+      const baseButtons = curtain ? CURTAIN_BUTTONS : awning ? AWNING_BUTTONS : defaultButtons(r);
       const buttons = (Array.isArray(r.buttons) ? r.buttons : baseButtons).filter(Boolean);
-      return { id: `r${i}`, cfg: r, split, topOnly: topOnly(r) || curtain, curtain, tiltish, tiltStatic, curtainOpen: curtainOpen(c, r), label: r.name || "", panes, both: { top: r.top, bottom: r.bottom }, doorPanes, buttons, baseButtons, floor: r.floor || "" };
+      return { id: `r${i}`, cfg: r, split, topOnly: topOnly(r) || curtain, curtain, tiltish, tiltStatic, awning, facing: facingDeg(r.facing), batteries: [].concat(r.battery || []).filter(Boolean), curtainOpen: curtainOpen(c, r), label: r.name || "", panes, both: { top: r.top, bottom: r.bottom }, doorPanes, buttons, baseButtons, floor: r.floor || "" };
     });
     const ents = new Set();
     this._rooms.forEach(r => {
       if (r.cfg.door) ents.add(r.cfg.door);
       if (r.cfg.tilt) ents.add(r.cfg.tilt);
+      r.batteries.forEach(b => ents.add(b));
       r.panes.concat([r.both]).forEach(p => { if (p.top) ents.add(p.top); if (p.bottom) ents.add(p.bottom); });
     });
-    if (sunGlassOn(c)) ents.add("sun.sun");
-    if (c.weather && (sunGlassOn(c) || dropsOn(c))) ents.add(c.weather);
+    const facing = this._rooms.some(r => r.facing !== null);
+    if (sunGlassOn(c) || facing) ents.add("sun.sun");
+    if (c.weather && (sunGlassOn(c) || dropsOn(c) || facing)) ents.add(c.weather);
     this._ents = [...ents];
     this._single = this._rooms.length === 1;
     this._header = c.show_header !== undefined ? !!c.show_header : !this._single;
@@ -453,10 +484,10 @@ class WindowCoverCard extends HTMLElement {
           return `<div class="curtain-box" style="${box}">${panels}</div>`;
         }).join("");
         h += `<div class="grip grip-x" data-grip="${r.id}|${tg}|b" role="slider" tabindex="0" aria-label="${esc(t.curtain)}"><b></b></div>`;
-        return `${head ? `<div class="headrail ${type}" style="width:${wd + (type === "curtain" ? 14 : 10)}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px${ht !== 124 ? `;height:${ht}px` : ""}">${h}</div><div class="sill${simple ? " simple" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>`;
+        return `${head ? `<div class="headrail ${type}" style="width:${wd + (type === "curtain" ? 14 : 10)}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}${type === "skylight" ? " skylight" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px${ht !== 124 ? `;height:${ht}px` : ""}">${h}</div><div class="sill${simple ? " simple" : ""}${type === "skylight" ? " skylight" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>`;
       }
       const hasTop = tg === "all" ? !!(r.both.top || r.panes.some(p => p.top)) : !!r.panes[+tg].top;
-      let h = idx.map(i => `<div class="pane${type === "shutter" ? " outside" : ""}"><div class="drops"></div>${glass(panesW, simple)}<div class="fabric ${type}${lookOn(c, k, "pleats") ? " pleats" : ""}" data-fabric="${r.id}|${tg}|${i}"></div>${tg === "all" && r.split ? `<div class="rail" data-rail="${r.id}|${i}|t"></div><div class="rail" data-rail="${r.id}|${i}|b"></div>` : ""}</div>`).join("");
+      let h = idx.map(i => `<div class="pane${type === "shutter" || type === "awning" ? " outside" : ""}"><div class="drops"></div>${glass(panesW, simple)}<div class="fabric ${type}${lookOn(c, k, "pleats") ? " pleats" : ""}" data-fabric="${r.id}|${tg}|${i}"></div>${tg === "all" && r.split ? `<div class="rail" data-rail="${r.id}|${i}|t"></div><div class="rail" data-rail="${r.id}|${i}|b"></div>` : ""}</div>`).join("");
       const hasBot = tg === "all" ? !!(r.both.bottom || r.panes.some(p => p.bottom)) : !!r.panes[+tg].bottom;
       // When the top rail is at the top, the fabric also covers the top of the frame, up to the headrail.
       const n = idx.length;
@@ -465,7 +496,7 @@ class WindowCoverCard extends HTMLElement {
       // Cords hang from the headrail, over the top of the frame, to halfway the window.
       if (cords) h += idx.map((i, j) => `<div class="cords" style="left:calc(${j} * (100% - ${(n - 1) * 4}px) / ${n} + ${j * 4}px);width:calc((100% - ${(n - 1) * 4}px) / ${n})"><i class="cord left"></i><i class="cord right"></i><i class="weight left"></i><i class="weight right"></i></div>`).join("");
       h += (hasTop ? grip(r.id, tg, "t") : "") + (hasBot ? grip(r.id, tg, "b") : "");
-      return `${head ? `<div class="headrail ${type}" style="width:${wd + 10}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px${ht !== 124 ? `;height:${ht}px` : ""}">${h}</div><div class="sill${simple ? " simple" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>`;
+      return `${head ? `<div class="headrail ${type}" style="width:${wd + 10}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}${type === "skylight" ? " skylight" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px${ht !== 124 ? `;height:${ht}px` : ""}">${h}</div><div class="sill${simple ? " simple" : ""}${type === "skylight" ? " skylight" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>`;
     };
     const room = r => {
       const k = r.cfg, size = windowSize(windowRatio(c, k), r.split);
@@ -477,7 +508,9 @@ class WindowCoverCard extends HTMLElement {
       return `<ha-card class="room" data-room="${r.id}"${cs ? ` style="${esc(cs)}"` : ""}>
         <div class="head"><div class="icon"><ha-icon icon="${esc(k.icon || "mdi:blinds-horizontal")}"></ha-icon></div>
           <div class="title"><div class="name">${esc(this._roomName(r))}</div><div class="state" data-state="${r.id}"></div></div>
-          <span class="pill" data-door="${r.id}" hidden><ha-icon icon="mdi:door-open"></ha-icon>${esc(t.doorOpen)}</span></div>
+          <span class="pill" data-door="${r.id}" hidden><ha-icon icon="mdi:door-open"></ha-icon>${esc(t.doorOpen)}</span>
+          ${r.facing !== null ? `<span class="pill sun" data-sun="${r.id}" hidden><ha-icon icon="mdi:weather-sunny"></ha-icon>${esc(t.sunOn)}</span>` : ""}
+          ${r.batteries.length ? `<span class="pill battery" data-battery="${r.id}" hidden><ha-icon icon="mdi:battery-alert-variant-outline"></ha-icon><span></span></span>` : ""}</div>
         <div class="window${wide ? " wrap" : ""}"><div class="column">${frame(r, "all", size.w, size.h)}${r.split ? `<div class="label">${esc(t.both)}</div>` : ""}</div>${minis}</div>
         ${TILTING.includes(blindType(c, k)) ? `<div class="tilt" data-tilt-row="${r.id}" hidden><ha-icon icon="mdi:blinds-horizontal"></ha-icon><input type="range" min="0" max="100" step="5" data-tilt="${r.id}" aria-label="${esc(t.tilt)}"><span data-tilt-value="${r.id}"></span></div>` : ""}
         ${btns ? `<div class="buttons">${btns}</div>` : ""}
@@ -560,6 +593,7 @@ class WindowCoverCard extends HTMLElement {
     if (!p.bottom) return top === null ? null : { t: Math.min(top, 99), b: 100 }; // top-down blind: fabric fixed at the bottom
     const bot = this._pos(p.bottom);
     if (top === null || bot === null) return null;
+    if (p.awning) return { t: top, b: Math.max(top + 1, bot) }; // an awning: 100 = extended, all the way down
     return { t: top, b: Math.max(top + 1, 100 - bot) };
   }
   _doorOpen(r) { const d = r.cfg.door && this._hass && this._hass.states[r.cfg.door]; return !!(d && d.state === "on"); }
@@ -600,9 +634,45 @@ class WindowCoverCard extends HTMLElement {
     if (this._moving(r)) return t.moving;
     if (ps.some(x => Math.abs(x.t - ps[0].t) > 4 || Math.abs(x.b - ps[0].b) > 4)) return t.differ;
     const cov = Math.round(ps[0].b - ps[0].t);
+    if (r.awning) return cov <= 3 ? t.isRetracted : cov >= 97 ? t.isExtended : t.extendedPct(cov);
     if (ps[0].t <= 3 && cov >= 88) return r.topOnly ? t.isClosed : t.isDown;
     if (cov <= 12) return r.topOnly ? t.isOpen : t.isUp;
     return t.covered(cov);
+  }
+  // Is the sun shining on this window? Sun above the horizon, within 80° of where the window faces, and no clouds.
+  _sunOn(r) {
+    if (r.facing === null || !this._hass) return false;
+    const sun = this._hass.states["sun.sun"], a = sun && sun.attributes;
+    if (!a || !(+a.elevation > 2) || !Number.isFinite(+a.azimuth)) return false;
+    const wx = this._config.weather && this._hass.states[this._config.weather];
+    if (wx && NO_SUN.includes(wx.state)) return false;
+    const diff = Math.abs(((+a.azimuth - r.facing) % 360 + 540) % 360 - 180);
+    return diff < 80;
+  }
+  // The lowest battery of the room as text ("15%" or "Battery low"), or null when all are fine.
+  _batteryLow(r) {
+    let low = null, pct = Infinity;
+    r.batteries.forEach(e => {
+      const s = this._hass.states[e]; if (!s) return;
+      if (e.startsWith("binary_sensor.")) { if (s.state === "on" && low === null) low = this._t.batteryLow; return; }
+      const v = parseFloat(s.state);
+      if (Number.isFinite(v) && v <= batteryLow(this._config) && v < pct) { pct = v; low = `${Math.round(v)}%`; }
+    });
+    return low;
+  }
+  // Seconds for a full move while a position we sent is on its way (travel_time), or 0.
+  _travelDur(r) {
+    const tt = travelTime(this._config); if (!tt) return 0;
+    const ents = r.panes.flatMap(p => [p.top, p.bottom]).filter(Boolean);
+    return ents.some(e => this._pending[e] && Date.now() <= this._pending[e].until) ? tt : 0;
+  }
+  // Set an element's transition time for this change: travel speed while a sent position is on its way, else quick.
+  _ease(el, vals, slow) {
+    const prev = el._vals; el._vals = vals;
+    if (!prev || this._drag) return;
+    const delta = Math.max(0, ...vals.map((v, i) => Math.abs(v - (prev[i] === undefined ? v : prev[i]))));
+    if (delta <= 0.5) return; // nothing moves: leave a glide that is under way alone
+    el.style.transitionDuration = slow ? `${Math.max(0.45, slow * delta / 100).toFixed(2)}s` : "";
   }
   _say(rid, text) {
     const el = this.shadowRoot.querySelector(rid === "house" ? "[data-house-msg]" : `[data-msg="${rid}"]`);
@@ -641,8 +711,10 @@ class WindowCoverCard extends HTMLElement {
       const door = this._doorOpen(r);
       if (door) open.push(this._roomName(r));
       const eq = !ps.some(x => !x || Math.abs(x.t - ps[0].t) > 4 || Math.abs(x.b - ps[0].b) > 4);
+      const slow = this._travelDur(r);
       root.querySelectorAll(`[data-fabric^="${r.id}|"]`).forEach(f => {
         const x = ps[+f.dataset.fabric.split("|")[2]];
+        this._ease(f, x ? [x.t, x.b] : [0, 0], slow);
         f.style.top = (x ? x.t : 0) + "%"; f.style.height = (x ? x.b - x.t : 0) + "%";
         const fx = root.querySelector(`[data-fabric-top="${f.dataset.fabric}"]`);
         if (fx) fx.hidden = !(x && x.t <= 0.5 && x.b > x.t);
@@ -657,10 +729,11 @@ class WindowCoverCard extends HTMLElement {
       root.querySelectorAll(`[data-rail^="${r.id}|"]`).forEach(l => {
         const [, i, w] = l.dataset.rail.split("|"); const x = ps[+i];
         l.hidden = eq || !x || (w === "b" && !r.panes[+i].bottom); // no bottom rail on a top-down blind
-        if (x) l.style.top = `calc(${w === "t" ? x.t : x.b}% - ${w === "t" ? 0 : 3}px)`;
+        if (x) { this._ease(l, [x.t, x.b], slow); l.style.top = `calc(${w === "t" ? x.t : x.b}% - ${w === "t" ? 0 : 3}px)`; }
       });
       if (r.curtain) root.querySelectorAll(`[data-curtain^="${r.id}|"]`).forEach(el => {
         const x = ps[+el.dataset.curtain.split("|")[2]]; const c = x ? x.b : 0; // % of the window that is closed
+        this._ease(el, [c], slow);
         el.style.width = `${Math.max(6, r.curtainOpen === "center" ? c / 2 : c)}%`;
       });
       root.querySelectorAll(`[data-grip^="${r.id}|"]`).forEach(g => {
@@ -668,6 +741,7 @@ class WindowCoverCard extends HTMLElement {
         const sel = (tg === "all" ? ps : [ps[+tg]]).filter(Boolean);
         g.hidden = this._tiltOnly(r); // nothing to drag when the slats only turn
         if (!sel.length || g.hidden) return;
+        this._ease(g, sel.map(x => [x.t, x.b]).flat(), slow);
         if (r.curtain) {
           const c = Math.max(...sel.map(x => x.b)), co = r.curtainOpen;
           g.style.left = `${Math.max(3, co === "center" ? c / 2 : co === "left" ? c : 100 - c)}%`;
@@ -682,6 +756,11 @@ class WindowCoverCard extends HTMLElement {
       const stEl = root.querySelector(`[data-state="${r.id}"]`);
       if (stEl && !(this._drag && this._drag.r === r)) stEl.textContent = st;
       const pill = root.querySelector(`[data-door="${r.id}"]`); if (pill) pill.hidden = !door;
+      const sunEl = root.querySelector(`[data-sun="${r.id}"]`), sunny = this._sunOn(r);
+      if (sunEl) sunEl.hidden = !sunny;
+      if (card) card.classList.toggle("sunny", sunny);
+      const bat = root.querySelector(`[data-battery="${r.id}"]`);
+      if (bat) { const low = this._batteryLow(r); bat.hidden = low === null; if (low !== null) bat.querySelector("span").textContent = low; }
       root.querySelectorAll(`[data-btn^="${r.id}|"]`).forEach(b => {
         const k = r.buttons[+b.dataset.btn.split("|")[1]];
         const lock = door && this._buttonLowers(r, k);
@@ -727,7 +806,7 @@ class WindowCoverCard extends HTMLElement {
   _onClick(e) {
     const el = this._find(e, "[data-btn],[data-all],[data-menu],[data-menu-item]");
     const mn = this.shadowRoot.querySelector(".menu");
-    if (!el) { if (mn) mn.hidden = true; return; }
+    if (!el) { if (mn) mn.hidden = true; this._tap(e); return; }
     const t = this._t;
     if (el.dataset.menu !== undefined) { mn.hidden = !mn.hidden; return; }
     if (el.dataset.menuItem !== undefined) {
@@ -750,18 +829,48 @@ class WindowCoverCard extends HTMLElement {
     if (b.action === "stop" && this._tiltOnly(r)) {
       this._tiltEnts(r).forEach(ent => this._call("cover", "stop_cover_tilt", { entity_id: ent }));
     } else if (b.action === "stop") {
-      new Set(r.panes.concat([r.both]).flatMap(p => [p.top, p.bottom]).filter(Boolean))
-        .forEach(ent => this._call("cover", "stop_cover", { entity_id: ent }));
+      const ents = new Set(r.panes.concat([r.both]).flatMap(p => [p.top, p.bottom]).filter(Boolean));
+      ents.forEach(ent => { delete this._pending[ent]; this._call("cover", "stop_cover", { entity_id: ent }); });
+      this._update();
     } else if (b.tilt !== undefined) {
       this._tiltEnts(r).forEach(ent => this._call("cover", "set_cover_tilt_position", { entity_id: ent, tilt_position: +b.tilt }));
     } else if (b.position) {
-      const tgt = this._targets(r);
+      const tgt = this._targets(r), until = Date.now() + PENDING_MS;
       if (b.position.top !== undefined) tgt.top.forEach(ent => this._call("cover", "set_cover_position", { entity_id: ent, position: this._topOut(ent, +b.position.top) }));
       if (b.position.bottom !== undefined) tgt.bottom.forEach(ent => this._call("cover", "set_cover_position", { entity_id: ent, position: +b.position.bottom }));
+      // Show the blinds moving to where we sent them (see travel_time).
+      r.panes.forEach(p => {
+        if (b.position.top !== undefined && p.top) this._pending[p.top] = { pos: this._topOut(p.top, +b.position.top), until };
+        if (b.position.bottom !== undefined && p.bottom) this._pending[p.bottom] = { pos: +b.position.bottom, until };
+      });
+      this._update();
     } else {
       this._runEntity(b.script || b.entity, b.data);
     }
     this._flash(el);
+  }
+  // Tap the window: the nearest rail (or the curtain handle) moves to where you tapped (tap_to_move).
+  _tap(e) {
+    if (this._config.tap_to_move === false || this._find(e, "[data-grip]")) return;
+    const fr = this._find(e, "[data-frame]"); if (!fr) return;
+    const [rid, tg] = fr.dataset.frame.split("|");
+    const r = this._rooms.find(x => x.id === rid); if (!r || this._tiltOnly(r)) return;
+    const rails = [...fr.querySelectorAll("[data-grip]")].map(g => g.dataset.grip.split("|")[2]); if (!rails.length) return;
+    const idx = tg === "all" ? r.panes.map((_, i) => i) : [+tg];
+    const cur = r.panes.map(p => this._pane(p)); if (idx.some(i => !cur[i])) return;
+    const rect = fr.getBoundingClientRect();
+    let v, w;
+    if (r.curtain) {
+      const x = (e.clientX - rect.left) / rect.width * 100, co = r.curtainOpen;
+      v = Math.round(co === "center" ? 2 * Math.min(x, 100 - x) : co === "left" ? x : 100 - x); w = "b";
+    } else {
+      v = Math.round((e.clientY - rect.top) / rect.height * 100);
+      const top = Math.min(...idx.map(i => cur[i].t)), bot = Math.max(...idx.map(i => cur[i].b));
+      w = rails.length === 1 ? rails[0] : Math.abs(v - top) <= Math.abs(v - bot) ? "t" : "b";
+    }
+    this._drag = { r, tg, w, idx, rect: null, start: cur.map(x => x && { ...x }), vals: cur.map(x => x && { ...x }), blocked: false };
+    this._apply(Math.max(0, Math.min(100, v)));
+    const d = this._drag; this._drag = null; this._send(d); this._update();
   }
   // Entities to move for the whole room: the "Both" group if given, otherwise each blind.
   // A cover that reports a tilt but no position: it can only turn its slats.
@@ -838,6 +947,7 @@ class WindowCoverCard extends HTMLElement {
     if (!moved) return;
     let pos;
     if (d.w === "t") pos = Math.round(d.vals[i0].t);
+    else if (r.awning) pos = d.vals[i0].b <= Math.max(...d.idx.map(i => d.vals[i].t)) + GAP + 1 ? 0 : Math.round(d.vals[i0].b);
     else pos = d.vals[i0].b <= Math.max(...d.idx.map(i => d.vals[i].t)) + GAP + 1 ? 100 : Math.round(100 - d.vals[i0].b);
     const key = d.w === "t" ? "top" : "bottom";
     const lower = d.w === "b" && d.idx.some(i => d.vals[i].b > d.start[i].b + 0.5);
@@ -924,6 +1034,26 @@ ha-card{padding:14px 16px}
 /* Between two panes of glass: a mullion in the frame colour. */
 .mullion{position:absolute;top:0;bottom:0;background:var(--frame);pointer-events:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 78%,#000)}
 .mullion.simple{box-shadow:none}
+/* Skylight: a roof window seen at an angle. */
+.frame.skylight{transform:perspective(320px) rotateX(16deg);transform-origin:50% 100%;border-radius:3px;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 78%,#000),0 0 0 4px color-mix(in srgb,var(--frame) 55%,#555)}
+.sill.skylight{display:none} /* a roof window has flashing around it, no sill */
+.fabric.skylight{box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 25%,transparent)}
+/* Awning: striped fabric outside, from a cassette, with a scalloped edge. */
+.headrail.awning{height:10px;border-radius:2px 2px 4px 4px;background:var(--frame);box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 75%,#000),inset 0 -2px 0 color-mix(in srgb,var(--frame) 80%,#000)}
+.fabric.awning{background:repeating-linear-gradient(to right,var(--fabric) 0 7px,color-mix(in srgb,#fff 55%,var(--fabric)) 7px 14px);box-shadow:0 3px 4px -2px rgba(0,0,0,.35)}
+.fabric.awning::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;
+  background:radial-gradient(circle at 50% 0,var(--fabric) 3.2px,transparent 3.6px) 0 0/7px 4px}
+/* Sun on the window: a warm glow on the glass, under the blind. */
+.pane::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .8s;
+  background:linear-gradient(160deg,rgba(255,206,92,.8),rgba(255,190,80,.45) 60%,rgba(255,190,80,.25))}
+.room.sunny .pane::before{opacity:1}
+.pill.sun{color:#e69500;background:color-mix(in srgb,#ffb300 18%,transparent)}
+.pill.battery{color:var(--error-color,#db4437);background:color-mix(in srgb,var(--error-color,#db4437) 14%,transparent)}
+.pill[hidden]{display:none}
+/* Rails and handles glide with the fabric. */
+.grip{transition:top .45s,left .45s}.rail{transition:top .45s}
+.dragging .grip,.dragging .rail{transition:none}
 /* Venetian blind: slats that open with the tilt (--open 0 = closed, 1 = fully open). */
 .fabric.venetian{--slat:calc(6px * (1 - var(--open,0) * .75));background:repeating-linear-gradient(to bottom,var(--fabric) 0 var(--slat),color-mix(in srgb,#000 18%,var(--fabric)) var(--slat) calc(var(--slat) + .7px),transparent calc(var(--slat) + .7px) 6px)}
 /* Curtains: a rod with finials, gathered folds, a round handle on the inner edge. */
@@ -989,6 +1119,7 @@ ha-card{padding:14px 16px}
 
 const EDITOR_STRINGS = {
   en: {
+    bt_skylight: "Skylight / roof window", bt_awning: "Awning", battery: "Battery sensor (optional)", battery_help: "Shows a warning when the battery is low. A sensor in % or a low-battery binary sensor", facing: "Window faces (°, optional)", facing_help: "0 = north, 90 = east, 180 = south, 270 = west. Shows when the sun shines on the window", tap_to_move: "Tap the window to move", tap_to_move_help: "Tap anywhere in the window and the nearest rail moves there", travel_time: "Travel time (seconds)", travel_time_help: "How long a full move takes; the fabric slides along at that speed. 0 = straight away", battery_low: "Battery warning below (%)", battery_low_help: "For battery sensors in %",
     window_ratio: "Window shape", wr_tall: "Tall (standard)", wr_square: "Square", wr_landscape: "Landscape (4:3)", wr_wide: "Wide (2:1)", wr_custom: "Own ratio", window_ratio_text: "Own ratio (width:height)", window_ratio_text_help: "For example 3:4 or 16:9", window_panes: "Panes of glass", window_panes_help: "2 or 3 for equal panes, or widths such as 1:2:1. Empty = one pane. Not used with two blinds in one window",
     bt_card: "Same as the card",
     bt_vertical: "Vertical blind",
@@ -1025,6 +1156,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Standard buttons are used: up, stop and down.",
   },
   da: {
+    bt_skylight: "Ovenlysvindue", bt_awning: "Markise", battery: "Batterisensor (valgfri)", battery_help: "Viser en advarsel, når batteriet er lavt. En sensor i % eller en binær sensor for lavt batteri", facing: "Vinduet vender mod (°, valgfri)", facing_help: "0 = nord, 90 = øst, 180 = syd, 270 = vest. Viser, når solen skinner på vinduet", tap_to_move: "Tryk på vinduet for at flytte", tap_to_move_help: "Tryk et vilkårligt sted i vinduet, og den nærmeste skinne flytter sig dertil", travel_time: "Køretid (sekunder)", travel_time_help: "Hvor lang tid en hel bevægelse tager; stoffet glider med i det tempo. 0 = med det samme", battery_low: "Batteriadvarsel under (%)", battery_low_help: "For batterisensorer i %",
     window_ratio: "Vinduets form", wr_tall: "Højt (standard)", wr_square: "Kvadratisk", wr_landscape: "Bredformat (4:3)", wr_wide: "Bredt (2:1)", wr_custom: "Eget forhold", window_ratio_text: "Eget forhold (bredde:højde)", window_ratio_text_help: "For eksempel 3:4 eller 16:9", window_panes: "Ruder", window_panes_help: "2 eller 3 for lige brede ruder, eller bredder som 1:2:1. Tom = én rude. Bruges ikke med to gardiner i ét vindue",
     bt_card: "Samme som kortet",
     bt_vertical: "Lodret lamelgardin",
@@ -1061,6 +1193,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Standardknapperne bruges: op, stop og ned.",
   },
   nl: {
+    bt_skylight: "Dakraam", bt_awning: "Zonnescherm", battery: "Batterijsensor (optioneel)", battery_help: "Toont een waarschuwing als de batterij bijna leeg is. Een sensor in % of een binaire sensor voor een lege batterij", facing: "Raam ligt op (°, optioneel)", facing_help: "0 = noord, 90 = oost, 180 = zuid, 270 = west. Laat zien wanneer de zon op het raam staat", tap_to_move: "Tik op het raam om te verplaatsen", tap_to_move_help: "Tik ergens in het raam en de dichtstbijzijnde rail gaat daarheen", travel_time: "Looptijd (seconden)", travel_time_help: "Hoe lang een volledige beweging duurt; de stof schuift met die snelheid mee. 0 = meteen", battery_low: "Batterijwaarschuwing onder (%)", battery_low_help: "Voor batterijsensoren in %",
     window_ratio: "Vorm van het raam", wr_tall: "Staand (standaard)", wr_square: "Vierkant", wr_landscape: "Liggend (4:3)", wr_wide: "Breed (2:1)", wr_custom: "Eigen verhouding", window_ratio_text: "Eigen verhouding (breedte:hoogte)", window_ratio_text_help: "Bijvoorbeeld 3:4 of 16:9", window_panes: "Ruiten", window_panes_help: "2 of 3 voor even brede ruiten, of breedtes zoals 1:2:1. Leeg = één ruit. Niet bij twee jaloezieën in één raam",
     bt_card: "Zoals de kaart",
     bt_vertical: "Verticale lamellen",
@@ -1097,6 +1230,7 @@ const EDITOR_STRINGS = {
     standardButtons: "De standaardknoppen worden gebruikt: omhoog, stop en omlaag.",
   },
   de: {
+    bt_skylight: "Dachfenster", bt_awning: "Markise", battery: "Batteriesensor (optional)", battery_help: "Zeigt eine Warnung bei schwacher Batterie. Ein Sensor in % oder ein binärer Sensor für schwache Batterie", facing: "Fenster zeigt nach (°, optional)", facing_help: "0 = Norden, 90 = Osten, 180 = Süden, 270 = Westen. Zeigt, wann die Sonne auf das Fenster scheint", tap_to_move: "Tippen zum Bewegen", tap_to_move_help: "Irgendwo ins Fenster tippen, und die nächste Schiene fährt dorthin", travel_time: "Fahrzeit (Sekunden)", travel_time_help: "Wie lange eine volle Fahrt dauert; der Stoff gleitet in diesem Tempo mit. 0 = sofort", battery_low: "Batteriewarnung unter (%)", battery_low_help: "Für Batteriesensoren in %",
     window_ratio: "Fensterform", wr_tall: "Hoch (Standard)", wr_square: "Quadratisch", wr_landscape: "Quer (4:3)", wr_wide: "Breit (2:1)", wr_custom: "Eigenes Verhältnis", window_ratio_text: "Eigenes Verhältnis (Breite:Höhe)", window_ratio_text_help: "Zum Beispiel 3:4 oder 16:9", window_panes: "Scheiben", window_panes_help: "2 oder 3 für gleich breite Scheiben, oder Breiten wie 1:2:1. Leer = eine Scheibe. Nicht bei zwei Rollos in einem Fenster",
     bt_card: "Wie die Karte",
     bt_vertical: "Lamellenvorhang",
@@ -1133,6 +1267,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Es werden die Standardtasten verwendet: hoch, stopp und runter.",
   },
   fr: {
+    bt_skylight: "Fenêtre de toit", bt_awning: "Store banne", battery: "Capteur de batterie (facultatif)", battery_help: "Affiche un avertissement quand la batterie est faible. Un capteur en % ou un capteur binaire de batterie faible", facing: "Orientation de la fenêtre (°, facultatif)", facing_help: "0 = nord, 90 = est, 180 = sud, 270 = ouest. Indique quand le soleil donne sur la fenêtre", tap_to_move: "Toucher la fenêtre pour déplacer", tap_to_move_help: "Touchez n'importe où dans la fenêtre et le rail le plus proche s'y déplace", travel_time: "Durée de course (secondes)", travel_time_help: "Durée d'un mouvement complet ; le tissu glisse à cette vitesse. 0 = immédiatement", battery_low: "Alerte batterie sous (%)", battery_low_help: "Pour les capteurs de batterie en %",
     window_ratio: "Forme de la fenêtre", wr_tall: "Haute (standard)", wr_square: "Carrée", wr_landscape: "Paysage (4:3)", wr_wide: "Large (2:1)", wr_custom: "Proportion personnalisée", window_ratio_text: "Proportion personnalisée (largeur:hauteur)", window_ratio_text_help: "Par exemple 3:4 ou 16:9", window_panes: "Vitres", window_panes_help: "2 ou 3 pour des vitres de même largeur, ou des largeurs comme 1:2:1. Vide = une vitre. Pas utilisé avec deux stores dans une fenêtre",
     bt_card: "Comme la carte",
     bt_vertical: "Store à bandes verticales",
@@ -1169,6 +1304,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Les boutons standard sont utilisés : monter, stop et descendre.",
   },
   es: {
+    bt_skylight: "Ventana de techo", bt_awning: "Toldo", battery: "Sensor de batería (opcional)", battery_help: "Muestra un aviso cuando la batería está baja. Un sensor en % o un sensor binario de batería baja", facing: "La ventana mira hacia (°, opcional)", facing_help: "0 = norte, 90 = este, 180 = sur, 270 = oeste. Muestra cuándo el sol da en la ventana", tap_to_move: "Tocar la ventana para mover", tap_to_move_help: "Toca cualquier punto de la ventana y el riel más cercano se mueve allí", travel_time: "Tiempo de recorrido (segundos)", travel_time_help: "Cuánto dura un recorrido completo; la tela se desliza a esa velocidad. 0 = al instante", battery_low: "Aviso de batería por debajo de (%)", battery_low_help: "Para sensores de batería en %",
     window_ratio: "Forma de la ventana", wr_tall: "Alta (estándar)", wr_square: "Cuadrada", wr_landscape: "Apaisada (4:3)", wr_wide: "Ancha (2:1)", wr_custom: "Proporción propia", window_ratio_text: "Proporción propia (ancho:alto)", window_ratio_text_help: "Por ejemplo 3:4 o 16:9", window_panes: "Cristales", window_panes_help: "2 o 3 para cristales del mismo ancho, o anchos como 1:2:1. Vacío = un cristal. No se usa con dos persianas en una ventana",
     bt_card: "Igual que la tarjeta",
     bt_vertical: "Cortina de lamas verticales",
@@ -1205,6 +1341,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Se usan los botones estándar: subir, parar y bajar.",
   },
   it: {
+    bt_skylight: "Finestra da tetto", bt_awning: "Tenda da sole", battery: "Sensore batteria (facoltativo)", battery_help: "Mostra un avviso quando la batteria è scarica. Un sensore in % o un sensore binario di batteria scarica", facing: "Esposizione della finestra (°, facoltativo)", facing_help: "0 = nord, 90 = est, 180 = sud, 270 = ovest. Mostra quando il sole batte sulla finestra", tap_to_move: "Tocca la finestra per spostare", tap_to_move_help: "Tocca un punto qualsiasi della finestra e la barra più vicina si sposta lì", travel_time: "Tempo di corsa (secondi)", travel_time_help: "Quanto dura un movimento completo; il tessuto scorre a quella velocità. 0 = subito", battery_low: "Avviso batteria sotto (%)", battery_low_help: "Per sensori batteria in %",
     window_ratio: "Forma della finestra", wr_tall: "Alta (standard)", wr_square: "Quadrata", wr_landscape: "Orizzontale (4:3)", wr_wide: "Larga (2:1)", wr_custom: "Proporzione propria", window_ratio_text: "Proporzione propria (larghezza:altezza)", window_ratio_text_help: "Per esempio 3:4 o 16:9", window_panes: "Vetri", window_panes_help: "2 o 3 per vetri della stessa larghezza, o larghezze come 1:2:1. Vuoto = un vetro. Non usato con due tende in una finestra",
     bt_card: "Come la scheda",
     bt_vertical: "Tenda a bande verticali",
@@ -1241,6 +1378,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Vengono usati i pulsanti standard: su, stop e giù.",
   },
   pl: {
+    bt_skylight: "Okno dachowe", bt_awning: "Markiza", battery: "Czujnik baterii (opcjonalnie)", battery_help: "Pokazuje ostrzeżenie przy słabej baterii. Czujnik w % lub czujnik binarny słabej baterii", facing: "Okno skierowane na (°, opcjonalnie)", facing_help: "0 = północ, 90 = wschód, 180 = południe, 270 = zachód. Pokazuje, kiedy słońce świeci w okno", tap_to_move: "Dotknij okna, aby przesunąć", tap_to_move_help: "Dotknij dowolnego miejsca w oknie, a najbliższa listwa przesunie się tam", travel_time: "Czas przejazdu (sekundy)", travel_time_help: "Ile trwa pełny ruch; materiał przesuwa się z tą prędkością. 0 = od razu", battery_low: "Ostrzeżenie o baterii poniżej (%)", battery_low_help: "Dla czujników baterii w %",
     window_ratio: "Kształt okna", wr_tall: "Wysokie (standard)", wr_square: "Kwadratowe", wr_landscape: "Poziome (4:3)", wr_wide: "Szerokie (2:1)", wr_custom: "Własne proporcje", window_ratio_text: "Własne proporcje (szerokość:wysokość)", window_ratio_text_help: "Na przykład 3:4 lub 16:9", window_panes: "Szyby", window_panes_help: "2 lub 3 dla szyb tej samej szerokości albo szerokości jak 1:2:1. Puste = jedna szyba. Nieużywane przy dwóch roletach w jednym oknie",
     bt_card: "Jak karta",
     bt_vertical: "Żaluzja pionowa",
@@ -1277,6 +1415,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Używane są standardowe przyciski: góra, stop i dół.",
   },
   sv: {
+    bt_skylight: "Takfönster", bt_awning: "Markis", battery: "Batterisensor (valfri)", battery_help: "Visar en varning när batteriet är lågt. En sensor i % eller en binär sensor för lågt batteri", facing: "Fönstret vetter mot (°, valfritt)", facing_help: "0 = norr, 90 = öster, 180 = söder, 270 = väster. Visar när solen skiner på fönstret", tap_to_move: "Tryck på fönstret för att flytta", tap_to_move_help: "Tryck var som helst i fönstret så flyttas närmaste skena dit", travel_time: "Gångtid (sekunder)", travel_time_help: "Hur lång tid en hel rörelse tar; tyget glider med i den takten. 0 = direkt", battery_low: "Batterivarning under (%)", battery_low_help: "För batterisensorer i %",
     window_ratio: "Fönstrets form", wr_tall: "Högt (standard)", wr_square: "Kvadratiskt", wr_landscape: "Liggande (4:3)", wr_wide: "Brett (2:1)", wr_custom: "Eget förhållande", window_ratio_text: "Eget förhållande (bredd:höjd)", window_ratio_text_help: "Till exempel 3:4 eller 16:9", window_panes: "Glasrutor", window_panes_help: "2 eller 3 för lika breda rutor, eller bredder som 1:2:1. Tomt = en ruta. Används inte med två gardiner i ett fönster",
     bt_card: "Samma som kortet",
     bt_vertical: "Lamellgardin",
@@ -1313,6 +1452,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Standardknapparna används: upp, stopp och ner.",
   },
   nb: {
+    bt_skylight: "Takvindu", bt_awning: "Markise", battery: "Batterisensor (valgfri)", battery_help: "Viser en advarsel når batteriet er lavt. En sensor i % eller en binær sensor for lavt batteri", facing: "Vinduet vender mot (°, valgfritt)", facing_help: "0 = nord, 90 = øst, 180 = sør, 270 = vest. Viser når solen skinner på vinduet", tap_to_move: "Trykk på vinduet for å flytte", tap_to_move_help: "Trykk hvor som helst i vinduet, så flytter nærmeste skinne seg dit", travel_time: "Kjøretid (sekunder)", travel_time_help: "Hvor lang tid en hel bevegelse tar; stoffet glir med i det tempoet. 0 = med en gang", battery_low: "Batterivarsel under (%)", battery_low_help: "For batterisensorer i %",
     window_ratio: "Vinduets form", wr_tall: "Høyt (standard)", wr_square: "Kvadratisk", wr_landscape: "Liggende (4:3)", wr_wide: "Bredt (2:1)", wr_custom: "Eget forhold", window_ratio_text: "Eget forhold (bredde:høyde)", window_ratio_text_help: "For eksempel 3:4 eller 16:9", window_panes: "Glassruter", window_panes_help: "2 eller 3 for like brede ruter, eller bredder som 1:2:1. Tomt = én rute. Brukes ikke med to gardiner i ett vindu",
     bt_card: "Samme som kortet",
     bt_vertical: "Vertikal lamellgardin",
@@ -1349,6 +1489,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Standardknappene brukes: opp, stopp og ned.",
   },
   pt: {
+    bt_skylight: "Janela de telhado", bt_awning: "Toldo", battery: "Sensor de bateria (opcional)", battery_help: "Mostra um aviso quando a bateria está fraca. Um sensor em % ou um sensor binário de bateria fraca", facing: "A janela está virada a (°, opcional)", facing_help: "0 = norte, 90 = este, 180 = sul, 270 = oeste. Mostra quando o sol bate na janela", tap_to_move: "Tocar na janela para mover", tap_to_move_help: "Toque em qualquer ponto da janela e o trilho mais próximo move-se para lá", travel_time: "Tempo de percurso (segundos)", travel_time_help: "Quanto demora um movimento completo; o tecido desliza a essa velocidade. 0 = de imediato", battery_low: "Aviso de bateria abaixo de (%)", battery_low_help: "Para sensores de bateria em %",
     window_ratio: "Forma da janela", wr_tall: "Alta (padrão)", wr_square: "Quadrada", wr_landscape: "Horizontal (4:3)", wr_wide: "Larga (2:1)", wr_custom: "Proporção própria", window_ratio_text: "Proporção própria (largura:altura)", window_ratio_text_help: "Por exemplo 3:4 ou 16:9", window_panes: "Vidros", window_panes_help: "2 ou 3 para vidros da mesma largura, ou larguras como 1:2:1. Vazio = um vidro. Não usado com duas cortinas numa janela",
     bt_card: "Igual ao cartão",
     bt_vertical: "Lâminas verticais",
@@ -1477,7 +1618,7 @@ class WindowCoverCardEditor extends HTMLElement {
         <button class="add" data-act="addRoom"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.addRoom)}</button></div>`;
 
     const general = this._form(
-      { title: c.title, show_header: c.show_header !== undefined ? c.show_header : c.rooms.length > 1, all_up: c.all_up, all_down: c.all_down, invert_top_all: invertTopDefault(c), sun_glass: sunGlassOn(c), weather: c.weather, ...Object.fromEntries(LOOK_KEYS.map(k => [k, lookOn(c, {}, k)])), frame_style: frameStyle(c, {}), window_ratio: ratioChoice(c.window_ratio) || "tall", window_ratio_text: ratioText(c.window_ratio), window_panes: panesText(c.window_panes), blind_type: blindType(c, {}), curtain_open: curtainOpen(c, {}), rain_drops: c.rain_drops !== false, ...this._colorData(c) },
+      { title: c.title, show_header: c.show_header !== undefined ? c.show_header : c.rooms.length > 1, all_up: c.all_up, all_down: c.all_down, invert_top_all: invertTopDefault(c), tap_to_move: c.tap_to_move !== false, travel_time: c.travel_time !== undefined ? +c.travel_time : 15, battery_low: c.battery_low !== undefined ? +c.battery_low : 20, sun_glass: sunGlassOn(c), weather: c.weather, ...Object.fromEntries(LOOK_KEYS.map(k => [k, lookOn(c, {}, k)])), frame_style: frameStyle(c, {}), window_ratio: ratioChoice(c.window_ratio) || "tall", window_ratio_text: ratioText(c.window_ratio), window_panes: panesText(c.window_panes), blind_type: blindType(c, {}), curtain_open: curtainOpen(c, {}), rain_drops: c.rain_drops !== false, ...this._colorData(c) },
       [
         { name: "title", selector: { text: {} } },
         { name: "show_header", selector: { boolean: {} } },
@@ -1486,6 +1627,11 @@ class WindowCoverCardEditor extends HTMLElement {
           { name: "all_down", selector: { entity: { domain: ["script", "scene"] } } },
         ] },
         { name: "invert_top_all", selector: { boolean: {} } },
+        { name: "tap_to_move", selector: { boolean: {} } },
+        { type: "grid", name: "", schema: [
+          { name: "travel_time", selector: { number: { min: 0, max: 120, step: 1, mode: "box", unit_of_measurement: "s" } } },
+          { name: "battery_low", selector: { number: { min: 5, max: 50, step: 5, mode: "box", unit_of_measurement: "%" } } },
+        ] },
         { type: "expandable", name: "sky", flatten: true, title: t.sky, expanded: !!c.weather || !sunGlassOn(c), schema: [
           { name: "sun_glass", selector: { boolean: {} } },
           { name: "weather", selector: { entity: { domain: "weather" } } },
@@ -1521,6 +1667,9 @@ class WindowCoverCardEditor extends HTMLElement {
         if (hadWeather !== !!c.weather) { this._fire(); this._render(); return; }
         const sunChanged = !!v.sun_glass !== sunGlassOn(c);
         if (v.sun_glass) delete c.sun_glass; else c.sun_glass = false; // on is the default, so only "off" is stored
+        if (v.tap_to_move === false) c.tap_to_move = false; else delete c.tap_to_move; // on is the default
+        if (v.travel_time !== undefined && v.travel_time !== "" && +v.travel_time !== 15) c.travel_time = +v.travel_time; else delete c.travel_time;
+        if (v.battery_low !== undefined && v.battery_low !== "" && +v.battery_low !== 20) c.battery_low = +v.battery_low; else delete c.battery_low;
         if (this._saveColors(c, v) || sunChanged) { this._fire(); this._render(); return; }
         // Only store the header switch when it was changed (the default depends on the number of rooms).
         const hdr = c.show_header !== undefined ? !!c.show_header : c.rooms.length > 1;
@@ -1567,7 +1716,8 @@ class WindowCoverCardEditor extends HTMLElement {
     const cover = { entity: { domain: "cover" } };
     const cardType = blindType(c, {}), roomType = blindType(c, r);
     const roomData = () => ({ ...r, blind_type: r.blind_type || "card", curtain_open: r.curtain_open || "card", window_ratio: ratioChoice(r.window_ratio) || "card",
-      window_ratio_text: ratioText(r.window_ratio), window_panes: panesText(r.window_panes), invert_top: r.invert_top !== undefined ? !!r.invert_top : invertTopDefault(c), ...this._colorData(r, c) });
+      window_ratio_text: ratioText(r.window_ratio), window_panes: panesText(r.window_panes),
+      battery: [].concat(r.battery || []), facing: facingDeg(r.facing) === null ? undefined : facingDeg(r.facing), invert_top: r.invert_top !== undefined ? !!r.invert_top : invertTopDefault(c), ...this._colorData(r, c) });
     const form = this._form(roomData(), [
       { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] },
       { name: "floor", selector: { text: {} } },
@@ -1586,6 +1736,8 @@ class WindowCoverCardEditor extends HTMLElement {
         { type: "grid", name: "", schema: [{ name: "left_bottom", selector: cover }, { name: "right_bottom", selector: cover }] },
         { type: "grid", name: "", schema: [{ name: "left_top", selector: cover }, { name: "right_top", selector: cover }] },
       ] },
+      { name: "battery", selector: { entity: { domain: ["sensor", "binary_sensor"], multiple: true } } },
+      { name: "facing", selector: { number: { min: 0, max: 359, step: 1, mode: "box", unit_of_measurement: "°" } } },
       // A door only matters for a bottom rail going down.
       ...(hasBottom(r) ? [{ name: "door", selector: { entity: { domain: "binary_sensor" } } }] : []),
       ...(r.door && hasBottom(r) ? [{ name: "door_side", selector: { select: { mode: "dropdown", options: [
@@ -1599,6 +1751,8 @@ class WindowCoverCardEditor extends HTMLElement {
       Object.assign(r, colors);
       Object.entries(v).forEach(([k, val]) => { if (k !== "invert_top" && k !== "custom_colors" && !STYLE_KEYS.includes(k) && val !== "" && val !== undefined && val !== null && val !== "card") r[k] = val; });
       delete r.window_ratio_text;
+      if (Array.isArray(r.battery)) { if (!r.battery.length) delete r.battery; else if (r.battery.length === 1) r.battery = r.battery[0]; }
+      if (r.facing !== undefined && !Number.isFinite(+r.facing)) delete r.facing; else if (r.facing !== undefined) r.facing = +r.facing;
       if (v.window_ratio === "custom") r.window_ratio = String(v.window_ratio_text || "").trim() || "custom";
       if (r.window_panes !== undefined) { const pv = panesValue(r.window_panes); if (pv === undefined) delete r.window_panes; else r.window_panes = pv; }
       this._saveColors(r, v, c);
