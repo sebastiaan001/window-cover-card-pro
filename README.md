@@ -27,6 +27,7 @@ A Home Assistant dashboard card for **every kind of window covering**: top-down/
 - [How the positions work](#how-the-positions-work)
 - [YAML reference](#yaml-reference)
 - [More examples](#more-examples)
+- [2.0 beta](#20-beta)
 - [Coming from TDBU Blind Card Plus](#coming-from-tdbu-blind-card-plus)
 - [Troubleshooting](#troubleshooting)
 - [Changelog](#changelog)
@@ -34,7 +35,7 @@ A Home Assistant dashboard card for **every kind of window covering**: top-down/
 
 ## Features
 
-- **Every type of window covering.** Pleated and honeycomb blinds (top-down/bottom-up, top-down only or bottom-up only), roller blinds, roller shutters, venetian blinds, slats that only tilt, curtains and vertical blinds. Each one is drawn the way it looks.
+- **Every type of window covering.** Pleated and honeycomb blinds (top-down/bottom-up, top-down only or bottom-up only), roller blinds, roller shutters, venetian blinds, slats that only tilt, curtains, vertical blinds, and in the 2.0 beta skylights and awnings. Each one is drawn the way it looks.
 - **Drag it like the real thing.** Drag the rails up and down, or the curtain handle sideways. While you drag, the card shows how much of the window is covered. A slider turns the slats of venetian and vertical blinds.
 - **Made for MotionBlinds.** Both rails of a TDBU blind are read the way MotionBlinds reports them, and "Moving…" goes away on its own when the bridge misses the end of a move.
 - **Two blinds in one window.** "Both" moves the left and right blinds together, "Left" and "Right" move one of them.
@@ -44,6 +45,7 @@ A Home Assistant dashboard card for **every kind of window covering**: top-down/
 - **Looks like your own.** Your colours for fabric, rails and frame, a see-through fabric, a realistic or simple frame, cords, headrail and pleats.
 - **Your window's shape.** Tall, square, landscape, wide or your own ratio, with one or more panes of glass behind one blind or curtain.
 - **A window that shows the sky.** The glass follows the sun from day to sunset to night. With a weather entity it turns greyer with clouds, and shows raindrops, snowflakes or hailstones.
+- **New in the 2.0 beta:** a low-battery warning, the sun on the window, tap the window to move a rail, and the fabric gliding along at your blind's speed. See [2.0 beta](#20-beta).
 - **Visual editor.** Set everything up without YAML, including a different type for each room.
 - **Works everywhere.** Light and dark themes, phone and desktop, keyboard control, and 11 languages: English, Danish, Dutch, German, French, Spanish, Italian, Polish, Swedish, Norwegian and Portuguese.
 
@@ -332,7 +334,7 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `menu` | list | – | Extra items in the header's ⋯ menu: `name`, `icon`, `entity` (script, scene or automation) and optional `data` |
 | `icon` | icon | `mdi:home` | Icon of the whole-house header |
 | `language` | string | your HA language | `en`, `da`, `nl`, `de`, `fr`, `es`, `it`, `pl`, `sv`, `nb` or `pt`. Forces the card's language |
-| `blind_type` | string | `pleated` | `pleated`, `roller`, `shutter`, `venetian`, `curtain` or `vertical`. Sets the look; cords and pleats are only on by default for `pleated`. Each room can set its own |
+| `blind_type` | string | `pleated` | `pleated`, `roller`, `shutter`, `venetian`, `curtain`, `vertical`, and in the 2.0 beta `skylight` and `awning`. Sets the look; cords and pleats are only on by default for `pleated`. Each room can set its own |
 | `curtain_open` | string | `center` | Curtains and vertical blinds: `center` (two halves), `left` or `right` (one curtain that gathers on that side). Each room can set its own |
 | `fabric_color`, `rail_color`, `frame_color` | colour | theme colours | Colours of the fabric, rails and frame, as `"#rrggbb"` or any CSS colour. Each room can set its own |
 | `fabric_opacity` | number | `100` | How solid the fabric looks, `10` to `100`. Lower lets the window show through. Each room can set its own |
@@ -347,6 +349,9 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `weather` | entity | – | Weather entity: the glass turns greyer with clouds, and shows rain, snow and hail |
 | `rain_drops` | boolean | `true` | Raindrops, snowflakes and hailstones on the glass, when `weather` is set |
 | `invert_top` | boolean | `true` | Top rails report `100` at the top of the window, as MotionBlinds does. `false` for blinds such as Hunter Douglas PowerView. See [How the positions work](#how-the-positions-work) |
+| `tap_to_move` | boolean | `true` | 2.0 beta: tap the window to move the nearest rail there |
+| `travel_time` | number | `15` | 2.0 beta: seconds for a full move; the fabric glides at that speed after a button, tap or key. `0` = jump |
+| `battery_low` | number | `20` | 2.0 beta: show the battery label at or below this % |
 | `debug` | boolean | `false` | Write every command the card sends to the browser console |
 
 ### Room
@@ -365,6 +370,8 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `left_name`, `right_name` | string | Labels under the small windows. Default: Left / Right |
 | `door` | entity | `binary_sensor` that is `on` when the door or window is open |
 | `door_side` | string | `both` (default), `left` or `right`: the blind the door sits behind |
+| `facing` | number / string | 2.0 beta: where the window looks out to, in degrees or `N`…`NW`. Shows when the sun shines on it |
+| `battery` | entity / list | 2.0 beta: battery sensor(s) in %, or low-battery binary sensor(s) |
 | `invert_top` | boolean | This room's own `invert_top`, when it differs from the card |
 | `blind_type`, `curtain_open`, `frame_style`, `window_ratio`, `window_panes`, `cords`, `headrail`, `pleats` | string / boolean | This room's own look. Leave them out to use the card's |
 | `fabric_color`, `rail_color`, `frame_color`, `glass_color`, `fabric_opacity` | colour / number | This room's own colours. Leave them out to use the card's |
@@ -467,6 +474,58 @@ rooms:
     blind_type: curtain
 ```
 
+## 2.0 beta
+
+Version 2.0 is in beta. To try it, turn on beta versions for this card when you download it in HACS or the Marketplace, and pick **2.0.0-beta.1**. Everything from 1.x keeps working. Found something odd? [Open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
+
+### Skylights and awnings
+
+`blind_type: skylight` draws a roof window at an angle, with a blind that rolls down from the top, like a roller blind. `blind_type: awning` draws a striped awning outside the window, rolling out from a cassette. For an awning, the cover's position `100` means fully extended; its buttons are **Extend**, **Stop** and **Retract**, and its status reads *Extended 65%*. A door sensor isn't used for an awning.
+
+```yaml
+type: custom:window-cover-card-pro
+rooms:
+  - name: Attic
+    bottom: cover.attic_skylight
+    blind_type: skylight
+  - name: Terrace
+    bottom: cover.terrace_awning
+    blind_type: awning
+```
+
+![A skylight with its blind halfway, and an awning 65% extended in the sun](images/skylight-awning.png)
+
+### Sun on the window and low battery
+
+Give a room the direction its window looks out to with `facing`: degrees (`0` north, `90` east, `180` south, `270` west) or `N`, `NE`, `E`, `SE`, `S`, `SW`, `W`, `NW`. When the sun shines on that window (above the horizon, within 80° of where it faces, and not cloudy if you set `weather`), the glass glows warm and the room shows **Sun**, so you see at a glance which windows to close.
+
+Add `battery` with a battery sensor (in %) or a low-battery binary sensor, or a list of them. When a battery is at or below `battery_low` (20% by default), the room shows a red battery label.
+
+```yaml
+type: custom:window-cover-card-pro
+weather: weather.home
+rooms:
+  - name: Living room
+    top: cover.living_room_top
+    bottom: cover.living_room_bottom
+    facing: S
+  - name: Bedroom
+    top: cover.bedroom_top
+    bottom: cover.bedroom_bottom
+    facing: 0
+    battery: sensor.bedroom_blind_battery
+```
+
+![The sun on a south-facing window, and a bedroom blind with a low battery](images/sun-battery.png)
+
+### Tap the window, and see it move
+
+Tap anywhere in the window and the nearest rail (or the curtain or awning) moves there; no need to hit the handle. Turn it off with `tap_to_move: false`.
+
+When you move a blind with a button, a tap or the keyboard, the fabric now glides to its new place at about the speed of the real blind, instead of jumping there. Set `travel_time` to the seconds your blind needs from fully open to fully closed (15 by default), or `0` to jump straight away. This also helps with integrations that only report the position at the end of a move, such as MotionBlinds via Matter.
+
+In the editor: **Tap the window to move**, **Travel time** and **Battery warning below** under General; **Battery sensor** and **Window faces** in each room.
+
 ## Coming from TDBU Blind Card Plus
 
 - **Nothing to change.** `custom:tdbu-blind-card-plus` still works and shows the same card. New cards use `custom:window-cover-card-pro`.
@@ -485,6 +544,18 @@ rooms:
 - **Something else**: add `debug: true` to the card, and every command it sends is written to the browser console. Then [open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
 
 ## Changelog
+
+### 2.0.0-beta.1
+
+The first beta of 2.0. Everything from 1.x keeps working.
+
+- **Skylights and awnings**: `blind_type: skylight` (a roof window at an angle with a blind) and `blind_type: awning` (a striped awning outside, `100` = extended, with Extend · Stop · Retract).
+- **Sun on the window**: `facing` per room; when the sun shines on the window, the glass glows and the room shows *Sun*.
+- **Low battery**: `battery` per room (sensor in %, low-battery binary sensor, or a list); a red label at or below `battery_low` (20%).
+- **Tap the window** to move the nearest rail, the curtain or the awning there (`tap_to_move`, on by default).
+- **See it move**: after a button, a tap or a key, the fabric glides to its new place at the blind's speed (`travel_time`, 15 s for a full move). Handles and rails glide along too.
+- Editor fields for all of this, in all 11 languages.
+- Releases with a hyphen in the version, such as this one, are published as prereleases.
 
 ### 1.18.0
 
