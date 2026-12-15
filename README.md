@@ -1,88 +1,266 @@
 # Window Cover Card Pro
 
+A Home Assistant dashboard card for **every kind of window covering**: top-down/bottom-up (TDBU) and pleated blinds, roller blinds, roller shutters, venetian blinds, vertical blinds and curtains. Each window is a picture you drag, and it looks like your own: your colours, the sky behind the glass, raindrops when it rains. Made for **MotionBlinds**, and works with any `cover` entity in Home Assistant.
+
 *Formerly **TDBU Blind Card Plus**. Your existing cards keep working.*
-
-A Home Assistant dashboard card for **blinds, shutters and curtains**: top-down/bottom-up (TDBU) and pleated blinds, roller blinds, roller shutters, venetian blinds, vertical blinds and curtains. Each window is a picture you drag, and it looks like your own: your colours, the sky behind the glass, raindrops when it rains. Made for **MotionBlinds**, and works with any cover in Home Assistant.
-
-For TDBU blinds: MotionBlinds counts both rails from the bottom of the window, so `100` is the top of the window for the top rail too. The card reads the blinds that way by default. Other TDBU blinds, such as Hunter Douglas PowerView, need `invert_top: false`.
-
-Each window gets one picture you can drag. The big **Both** window moves both blinds in the window together, and the small **Left** and **Right** windows move one blind at a time. Buttons always work on the whole room, and an open door only stops the blind from going *down*.
-
-Make it look like your own blinds: pick the colours of the fabric, rails and frame, and how much light the fabric lets through. The glass shows the sky outside, following the sun from day to sunset to night, and turns greyer when it rains if you add a weather entity. Raindrops, snowflakes and hailstones then show on the glass too.
 
 <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=sebastiaan001&repository=window-cover-card-pro&category=plugin" target="_blank" rel="noreferrer noopener"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open this repository in HACS." /></a>
 
-![Three MotionBlinds windows in one card, with the whole-house header, in the light theme](images/overview-light.png)
+![Six rooms in one card: a top-down/bottom-up blind, two blinds in one window, a roller blind, curtains, a venetian blind and a roller shutter, under a whole-house header](images/overview.png)
 
 <p align="center">
-  <img src="images/phone-dark.png" alt="The same MotionBlinds windows on a phone in dark mode" width="300">
+  <img src="images/phone.png" alt="One room on a phone" width="320">
   &nbsp;&nbsp;
   <img src="images/editor.png" alt="The visual editor in Home Assistant" width="380">
 </p>
 
-![The same blind through the day: light blue by day, orange at sunset, purple-blue at dusk, dark blue at night, and greyer in rain and clouds](images/sky.png)
+*All screenshots are taken in Home Assistant itself.*
 
 ## Contents
 
 - [Features](#features)
 - [Installation](#installation)
-- [Set it up with the visual editor](#set-it-up-with-the-visual-editor)
+- [Quick start](#quick-start)
+- [Window coverings](#window-coverings)
+- [Make it look like your own](#make-it-look-like-your-own)
+- [Doors and windows](#doors-and-windows)
 - [How the positions work](#how-the-positions-work)
 - [YAML reference](#yaml-reference)
-- [Examples](#examples)
-- [Doors and windows](#doors-and-windows)
+- [More examples](#more-examples)
+- [Coming from TDBU Blind Card Plus](#coming-from-tdbu-blind-card-plus)
 - [Troubleshooting](#troubleshooting)
 - [Changelog](#changelog)
 - [Credits](#credits)
 
 ## Features
 
-- **Made for MotionBlinds.** Both rails are read the way MotionBlinds reports them, and "Moving…" goes away on its own when the bridge misses the end of a move. Tested with MotionBlinds through the Motionblinds Matter bridge.
-- **Drag the rails.** Drag the top and bottom rails in the window picture. While you drag, the card shows how much of the window is covered. With the keyboard, focus a rail and use the arrow keys (5%), Page Up/Down (20%) or Home/End (all the way).
-- **Pleated blinds, roller blinds, roller shutters, venetian blinds, curtains and vertical blinds.** Pick the type and the window looks like it: pleats and cords, a plain roller fabric, slats outside the glass, slats that tilt with a tilt slider, curtains you drag open sideways, or standing slats that slide and turn.
-- **Top-down, bottom-up or both.** Blinds with only a bottom rail (bottom-up) or only a top rail (top-down) work too. A top-down blind gets Open · Stop · Close buttons.
-- **Two blinds in one window.** "Both" moves the left and right blinds together. "Left" and "Right" move one blind. When the two blinds stand differently, the big window shows each side as it really is.
-- **Buttons for the whole room.** Use the standard Up · Stop · Down buttons, or make your own: run a script, activate a scene, or move to fixed positions.
-- **Door and window safety.** If the door behind a blind is open, the bottom rail can't be moved down, by dragging or with a button. You can still move it up.
-- **One room or the whole house.** Use one card per room, or put every room in a single card, grouped by floor. The whole-house header has *All up* and *All down* buttons and shows how many rooms are down.
-- **Your own colours.** Set the fabric, rail and frame colours to match your blinds, and how much light the fabric lets through, for the whole card or per room.
-- **Looks like the real thing.** A headrail above the window, cords with small weights hanging to halfway the window, and pleats in the fabric. Turn each off if your blinds look different.
-- **A window that shows the sky.** The glass follows the sun: light blue by day, orange at sunrise and sunset, dark blue at night. Add a weather entity and clouds, rain and fog make it greyer, with raindrops, snowflakes or hailstones on the glass.
-- **Visual editor.** You can set up everything without YAML. Pick blinds, sensors and scripts from lists, and add, remove and reorder rooms and buttons.
-- **Light and dark themes**, phone and desktop layouts, and English, Danish, Dutch, German, French, Spanish, Italian, Polish, Swedish, Norwegian and Portuguese text. The card follows your Home Assistant language.
+- **Every type of window covering.** Pleated and honeycomb blinds (top-down/bottom-up, top-down only or bottom-up only), roller blinds, roller shutters, venetian blinds, slats that only tilt, curtains and vertical blinds. Each one is drawn the way it looks.
+- **Drag it like the real thing.** Drag the rails up and down, or the curtain handle sideways. While you drag, the card shows how much of the window is covered. A slider turns the slats of venetian and vertical blinds.
+- **Made for MotionBlinds.** Both rails of a TDBU blind are read the way MotionBlinds reports them, and "Moving…" goes away on its own when the bridge misses the end of a move.
+- **Two blinds in one window.** "Both" moves the left and right blinds together, "Left" and "Right" move one of them.
+- **Buttons for the whole room.** Up · Stop · Down (or Open · Stop · Close), or your own: a script, a scene, or fixed positions.
+- **Door and window safety.** An open door behind a blind stops it from going *down*, by dragging or with a button.
+- **One room or the whole house.** One card per room, or every room in one card, grouped by floor, with *All up* and *All down*.
+- **Looks like your own.** Your colours for fabric, rails and frame, a see-through fabric, a realistic or simple frame, cords, headrail and pleats.
+- **A window that shows the sky.** The glass follows the sun from day to sunset to night. With a weather entity it turns greyer with clouds, and shows raindrops, snowflakes or hailstones.
+- **Visual editor.** Set everything up without YAML, including a different type for each room.
+- **Works everywhere.** Light and dark themes, phone and desktop, keyboard control, and 11 languages: English, Danish, Dutch, German, French, Spanish, Italian, Polish, Swedish, Norwegian and Portuguese.
 
 ## Installation
 
-### HACS (recommended)
+### HACS or the Marketplace (recommended)
 
-1. Open **HACS** in Home Assistant.
-2. Open the menu (⋮) at the top right and choose **Custom repositories**.
-3. Add `https://github.com/sebastiaan001/window-cover-card-pro` with the type **Dashboard**.
-4. Search for **Window Cover Card Pro**, open it and choose **Download**.
-5. Reload your browser. On the phone app, pull down to refresh, or clear the app's frontend cache.
+1. Open **HACS** (or, from Home Assistant 2026.11, **Settings → Marketplace**).
+2. Until the card is in the default list: open the menu (⋮), choose **Custom repositories** (or **Add from link**) and add `https://github.com/sebastiaan001/window-cover-card-pro` as a **Dashboard**.
+3. Search for **Window Cover Card Pro** and choose **Download**.
+4. Reload your browser. In the phone app, pull down to refresh, or clear the app's frontend cache.
 
-HACS adds the resource for you.
-
-Tested with Home Assistant 2026.12. The card asks for at least 2024.11.
+The resource is added for you. The card asks for Home Assistant 2024.11 or newer and is tested up to 2026.12.
 
 ### Manual
 
 1. Download `window-cover-card-pro.js` from the [latest release](https://github.com/sebastiaan001/window-cover-card-pro/releases/latest).
 2. Copy it to `/config/www/window-cover-card-pro.js`.
-3. Go to **Settings → Dashboards → ⋮ → Resources → Add resource**. Enter the URL `/local/window-cover-card-pro.js`, choose the type **JavaScript module**, and save.
+3. Go to **Settings → Dashboards → ⋮ → Resources → Add resource**. Enter `/local/window-cover-card-pro.js`, choose **JavaScript module**, and save.
 4. Reload your browser.
 
-## Set it up with the visual editor
+## Quick start
 
-1. Open a dashboard, choose **Edit dashboard**, and then **Add card**.
-2. Search for **Window Cover Card Pro**.
-3. For each room:
-   - **Bottom rail** and **Top rail**: pick the cover entities for the window. If the window has two blinds, pick a [cover group](https://www.home-assistant.io/integrations/cover.group/) here so "Both" moves them together.
-   - **Two blinds in the window**: pick the left and right blind's own entities. This adds the small Left and Right windows.
-   - **Top rail reports 100 at the top of the window**: leave it on for MotionBlinds. Turn it off for blinds such as Hunter Douglas PowerView.
-   - **Door / window sensor** and **Door is behind**: pick the sensor and the blind it sits behind.
-   - **Buttons**: leave them as they are for Up · Stop · Down, or add your own.
-4. To put several rooms in one card, use **Add room**. Rooms with the same **Floor** are grouped under one heading. Turn on **Show whole-house header** to get All up and All down.
+### With the visual editor
+
+1. Open a dashboard, choose **Edit dashboard**, then **Add card**, and search for **Window Cover Card Pro**.
+2. For each room, pick the **Type of blind** and its cover entities:
+   - a TDBU blind: **Bottom rail** and **Top rail**;
+   - a blind with one rail, a roller blind, a roller shutter or a curtain: **Bottom rail** only (or **Top rail** only for a top-down blind);
+   - a venetian or vertical blind: **Bottom rail**, and **Tilt entity** if the tilt is a separate entity.
+3. Optional: **Two blinds in the window**, a **Door / window sensor**, your own **Buttons**, and under **Colours**, **Look** and **Sky and weather** how it looks.
+4. Use **Add room** for more rooms in one card. Rooms with the same **Floor** are grouped under one heading.
+
+### With YAML
+
+The smallest card is one room with one cover:
+
+```yaml
+type: custom:window-cover-card-pro
+rooms:
+  - name: Office
+    bottom: cover.office_blind
+```
+
+Add `blind_type` for anything other than a pleated blind, for the whole card or per room:
+
+| Window covering | `blind_type` | Covers |
+| --- | --- | --- |
+| Pleated / honeycomb, TDBU | `pleated` (default) | `top` and `bottom` (or one of them) |
+| Roller blind | `roller` | `bottom` |
+| Roller shutter | `shutter` | `bottom` |
+| Venetian blind | `venetian` | `bottom` (position + tilt), or a separate `tilt` |
+| Slats that only tilt | `venetian` or `vertical` | `tilt` only |
+| Curtains | `curtain` | `bottom` (`100` = open), with `curtain_open` |
+| Vertical blind | `vertical` | `bottom` (`100` = open) and its tilt, with `curtain_open` |
+
+## Window coverings
+
+### Pleated and top-down/bottom-up blinds
+
+A TDBU blind has two rails: drag the **top rail** down from the top and the **bottom rail** up from the bottom. A blind with only a top rail opens from the top (top-down), and gets Open · Stop · Close; a blind with only a bottom rail is a regular blind (bottom-up).
+
+```yaml
+type: custom:window-cover-card-pro
+rooms:
+  - name: Living room       # top-down/bottom-up
+    top: cover.living_room_top
+    bottom: cover.living_room_bottom
+  - name: Study             # top-down only
+    top: cover.study_top
+```
+
+![A top-down/bottom-up blind and a top-down blind](images/tdbu.png)
+
+MotionBlinds counts the top rail from the bottom of the window, as the card does by default. For blinds that count it from the top, such as Hunter Douglas PowerView, see [How the positions work](#how-the-positions-work).
+
+### Two blinds in one window
+
+Give the room the left and right blind's own entities. The big **Both** window moves both blinds together, through a [cover group](https://www.home-assistant.io/integrations/cover.group/) in `top`/`bottom` if you have one, or both blinds at once if not. The small **Left** and **Right** windows move one blind. When the two stand differently, the big window shows each side as it is.
+
+```yaml
+type: custom:window-cover-card-pro
+rooms:
+  - name: Bedroom
+    left_top: cover.bedroom_left_top
+    left_bottom: cover.bedroom_left_bottom
+    right_top: cover.bedroom_right_top
+    right_bottom: cover.bedroom_right_bottom
+```
+
+<p align="center"><img src="images/two-blinds.png" alt="Two blinds in one window, with the Both, Left and Right windows" width="420"></p>
+
+### Roller blinds and roller shutters
+
+A roller blind hangs from a roll above the window; a roller shutter has a box above the window and slats outside the glass.
+
+```yaml
+type: custom:window-cover-card-pro
+rooms:
+  - name: Kitchen
+    bottom: cover.kitchen_roller_blind
+    blind_type: roller
+  - name: Garden room
+    bottom: cover.garden_room_shutter
+    blind_type: shutter
+```
+
+![A roller blind and a roller shutter](images/roller-shutter.png)
+
+### Venetian blinds and slats that only tilt
+
+The slats are drawn as the cover reports its tilt: closed at `0`, open at `100`. The slider under the window turns them (`cover.set_cover_tilt_position`); it shows when the cover reports `current_tilt_position`. Is the tilt a separate entity? Set it with `tilt`.
+
+Some blinds can only turn their slats. Give the room just a `tilt` entity (or a `bottom` cover that reports a tilt but no position): the slats cover the whole window, and the slider and Open · Stop · Close turn them.
+
+```yaml
+type: custom:window-cover-card-pro
+blind_type: venetian
+rooms:
+  - name: Office
+    bottom: cover.office_venetian
+  - name: Hall              # slats that only tilt
+    tilt: cover.hall_slats
+```
+
+![A venetian blind with its tilt slider, and slats that only tilt](images/venetian.png)
+
+### Curtains
+
+A curtain uses `bottom`: `100` is open, `0` is closed, as Home Assistant reports curtain motors. Drag the handle sideways. `curtain_open` says where the fabric gathers: `center` (two halves, the default), `left` or `right`.
+
+```yaml
+type: custom:window-cover-card-pro
+blind_type: curtain
+rooms:
+  - name: Lounge
+    bottom: cover.lounge_curtains
+  - name: Nursery
+    bottom: cover.nursery_curtain
+    curtain_open: left
+```
+
+![Curtains that part in the middle, and one curtain that gathers on the left](images/curtains.png)
+
+### Vertical blinds
+
+Vertical blinds slide sideways like curtains and tilt like venetian blinds: `bottom` slides them (`100` = open), the slider turns the slats, and `curtain_open` sets where they gather.
+
+```yaml
+type: custom:window-cover-card-pro
+rooms:
+  - name: Studio
+    blind_type: vertical
+    bottom: cover.studio_vertical_blind
+```
+
+<p align="center"><img src="images/vertical.png" alt="A vertical blind with its tilt slider" width="360"></p>
+
+### Different types in one card
+
+Every room can have its own type, in YAML with `blind_type` on the room, or in the editor with **Type of blind** in the room. "Same as the card" keeps the card's type.
+
+## Make it look like your own
+
+### Colours, fabric and frame
+
+Pick the colours of the fabric, rails and frame, and how much light the fabric lets through (`fabric_opacity`, `100` = blackout). The window has a realistic frame with a sash and a deep sill, or a thin one with `frame_style: simple`. Cords, headrail and pleats can each be turned off.
+
+```yaml
+type: custom:window-cover-card-pro
+fabric_color: "#d9d9d6"
+rail_color: "#1c1c1c"
+frame_color: "#ecebe7"
+fabric_opacity: 60
+rooms:
+  - name: Living room
+    top: cover.living_room_top
+    bottom: cover.living_room_bottom
+  - name: Bedroom           # its own colour, blackout
+    bottom: cover.bedroom_blind
+    fabric_color: "#3b4a6b"
+    fabric_opacity: 100
+```
+
+![The theme colours, own colours, a see-through fabric and a simple frame without cords](images/look.png)
+
+In the editor: **Colours → Use own colours** for the whole card, or **Own colours for this room** in a room. **Look** has the type, the frame, cords, headrail and pleats.
+
+You can also set the colours in a theme, with `window-cover-fabric-color`, `window-cover-rail-color` and `window-cover-frame-color`. Colours set on the card win over the theme.
+
+### The sky and the weather
+
+The glass shows the sky, using the `sun.sun` entity Home Assistant has by default: light blue by day, orange when the sun is low, purple-blue at dusk and dark blue at night. Turn it off with `sun_glass: false` for a fixed `glass_color`.
+
+![The same window through the day: day, low sun, sunset, dusk and night](images/sky.png)
+
+Add a weather entity (`weather: weather.home`, or **Sky and weather** in the editor) and clouds, rain and fog make the glass greyer. Raindrops, snowflakes and hailstones show on the glass, outside the blind, and move away with it. Turn them off with `rain_drops: false`.
+
+![The same window when it's sunny, cloudy, raining, pouring, snowing and hailing](images/weather.png)
+
+### Light and dark
+
+The card follows your theme. Without your own colours it takes its colours from the theme, so it fits both light and dark.
+
+![The overview in a dark theme](images/overview-dark.png)
+
+## Doors and windows
+
+Add a door or window sensor to a room with `door` (a `binary_sensor` that is `on` when open). While it is open:
+
+- the room shows **Door open**;
+- the bottom rail can't be dragged lower, in "Both" or on the door's side (`door_side: left`, `right` or `both`). Up still works;
+- buttons that would move the blind down show a lock, and the card says why when you press them. Buttons with `position` work this out themselves; for scripts and scenes, set `door_check: true`;
+- **All down** says which rooms are skipped. Your script decides whether they really are, so add the door check to the script as well.
+
+<p align="center"><img src="images/door.png" alt="A room with the door open: a Door open label and a lock on the Down button" width="420"></p>
+
+The card only blocks what it sends itself. Automations and scripts still need their own door checks.
 
 ## How the positions work
 
@@ -90,25 +268,25 @@ MotionBlinds gives both rails a position counted from the bottom of the window:
 
 | Rail | Entity | Position |
 | --- | --- | --- |
-| Top rail | `top` (the "top" cover) | `100` = rail at the top of the window, `0` = rail at the bottom |
-| Bottom rail | `bottom` (the "bottom" cover) | `100` = blind fully up, `0` = blind fully down |
+| Top rail | `top` | `100` = rail at the top of the window, `0` = rail at the bottom |
+| Bottom rail | `bottom` | `100` = blind fully up, `0` = blind fully down |
 
 The card reads the blinds this way by default (`invert_top` is on).
 
 ### Hunter Douglas PowerView and others
 
-Some integrations, such as Hunter Douglas PowerView, count the top rail from the top of the window: `0` is the top. Turn off `invert_top` for the whole card, or for one room (in the editor: **Top rails report 100 at the top of the window** under General, or the same switch in a room). A room's own setting wins over the card's.
+Some integrations, such as Hunter Douglas PowerView, count the top rail from the top of the window: `0` is the top. Turn off `invert_top` for the whole card, or for one room (in the editor: **Top rails report 100 at the top of the window**). A room's own setting wins over the card's.
 
 ### Button positions
 
-Button positions in the card config always count the top rail from the top of the window, whatever the blind reports:
+Button positions always count the top rail from the top of the window, whatever the blind reports:
 
 | Rail | Button position |
 | --- | --- |
 | Top rail | `top: 0` = rail at the top of the window, `top: 100` = rail at the bottom |
 | Bottom rail | `bottom: 100` = blind fully up, `bottom: 0` = blind fully down |
 
-So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`. Blinds that only move from the bottom need just `bottom`.
+So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`. Blinds that only have a bottom rail need just `bottom`.
 
 ## YAML reference
 
@@ -125,19 +303,20 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `menu` | list | – | Extra items in the header's ⋯ menu: `name`, `icon`, `entity` (script, scene or automation) and optional `data` |
 | `icon` | icon | `mdi:home` | Icon of the whole-house header |
 | `language` | string | your HA language | `en`, `da`, `nl`, `de`, `fr`, `es`, `it`, `pl`, `sv`, `nb` or `pt`. Forces the card's language |
-| `fabric_color`, `rail_color`, `frame_color` | colour | theme colours | Colours of the fabric, the rails and the window frame, as `"#rrggbb"` or any CSS colour. Each room can set its own. See [Your own colours](#your-own-colours) |
-| `sun_glass` | boolean | `true` | The glass follows the sun (`sun.sun`). Set `false` to use `glass_color` or the theme colour instead |
-| `weather` | entity | – | Weather entity. Clouds, rain, fog and snow make the glass greyer (with `sun_glass`), and rain, snow and hail show on the glass |
-| `rain_drops` | boolean | `true` | Raindrops, snowflakes and hailstones on the glass, when `weather` is set. Set `false` to leave them out |
-| `glass_color` | colour | theme colour | Fixed glass colour, used when `sun_glass` is `false`. Each room can set its own |
-| `blind_type` | string | `pleated` | `pleated` (pleated or honeycomb), `roller` (roller blind) or `shutter` (roller shutter outside the window) `venetian` (venetian blind with tilting slats) `curtain` (curtains that open sideways) or `vertical` (vertical blind: standing slats that slide sideways and tilt). Sets the look; cords and pleats are only on by default for `pleated`. Each room can set its own |
-| `curtain_open` | string | `center` | Curtains and vertical blinds: `center` (two halves that part in the middle), `left` or `right` (one curtain that gathers on that side). Each room can set its own |
+| `blind_type` | string | `pleated` | `pleated`, `roller`, `shutter`, `venetian`, `curtain` or `vertical`. Sets the look; cords and pleats are only on by default for `pleated`. Each room can set its own |
+| `curtain_open` | string | `center` | Curtains and vertical blinds: `center` (two halves), `left` or `right` (one curtain that gathers on that side). Each room can set its own |
+| `fabric_color`, `rail_color`, `frame_color` | colour | theme colours | Colours of the fabric, rails and frame, as `"#rrggbb"` or any CSS colour. Each room can set its own |
+| `fabric_opacity` | number | `100` | How solid the fabric looks, `10` to `100`. Lower lets the window show through. Each room can set its own |
 | `frame_style` | string | `realistic` | `realistic`: frame, sash and a deep sill. `simple`: a thin frame. Each room can set its own |
-| `cords` | boolean | `true` | Cords with small weights next to the fabric. Each room can set its own |
+| `cords` | boolean | `true` for pleated | Cords with small weights next to the fabric. Each room can set its own |
 | `headrail` | boolean | `true` | A bar above the window that the blind hangs from. Each room can set its own |
-| `pleats` | boolean | `true` | Fine horizontal lines in the fabric, like a pleated or honeycomb blind. Each room can set its own |
-| `fabric_opacity` | number | `100` | How solid the fabric looks, `10` to `100`. `100` = blackout; lower lets the window show through, like a light-filtering fabric. Each room can set its own |
-| `invert_top` | boolean | `true` | Top rails report `100` at the top of the window, as MotionBlinds does. Set `false` for blinds such as Hunter Douglas PowerView. Applies to every room. See [How the positions work](#how-the-positions-work) |
+| `pleats` | boolean | `true` for pleated | Fine lines in the fabric. Each room can set its own |
+| `sun_glass` | boolean | `true` | The glass follows the sun (`sun.sun`). `false` uses `glass_color` or the theme colour |
+| `glass_color` | colour | theme colour | Fixed glass colour, used when `sun_glass` is `false`. Each room can set its own |
+| `weather` | entity | – | Weather entity: the glass turns greyer with clouds, and shows rain, snow and hail |
+| `rain_drops` | boolean | `true` | Raindrops, snowflakes and hailstones on the glass, when `weather` is set |
+| `invert_top` | boolean | `true` | Top rails report `100` at the top of the window, as MotionBlinds does. `false` for blinds such as Hunter Douglas PowerView. See [How the positions work](#how-the-positions-work) |
+| `debug` | boolean | `false` | Write every command the card sends to the browser console |
 
 ### Room
 
@@ -147,20 +326,20 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `icon` | icon | Room icon |
 | `floor` | string | Rooms with the same floor are grouped under one heading |
 | `floor_icon` | icon | Icon for the floor heading (set it on the floor's first room) |
-| `bottom` | entity | Bottom rail of the window (a cover, or a cover group for two blinds). Leave it out for a top-down blind that only has a top rail |
-| `top` | entity | Top rail of the window (a cover or cover group). Leave it out for a bottom-up blind that only has a bottom rail |
-| `invert_top` | boolean | Set it for one room when it differs from the card: `false` for a top rail that reports `0` at the top of the window, such as PowerView. Applies to `top`, `left_top` and `right_top`, also on a top-down blind |
-| `blind_type`, `frame_style`, `cords`, `headrail`, `pleats` | string / boolean | This room's own look. Leave them out to use the card's |
-| `fabric_color`, `rail_color`, `frame_color`, `glass_color`, `fabric_opacity` | colour / number | This room's own colours and opacity. Leave them out to use the card's |
-| `tilt` | entity | Venetian and vertical blinds: the cover to tilt. Leave it out to tilt the bottom covers. A room with only `tilt` is a blind whose slats only turn. With a type that doesn't tilt, the card shows a note that the tilt entity is not used |
+| `bottom` | entity | Bottom rail (or the curtain), a cover or a cover group. Leave it out for a top-down blind |
+| `top` | entity | Top rail, a cover or a cover group. Leave it out for a blind with only a bottom rail |
+| `tilt` | entity | Venetian and vertical blinds: the cover to tilt. Leave it out to tilt the bottom covers. A room with only `tilt` is a blind whose slats only turn. With a type that doesn't tilt, the card shows a note that it is not used |
 | `left_bottom`, `left_top` | entity | The left blind's own entities |
 | `right_bottom`, `right_top` | entity | The right blind's own entities |
 | `left_name`, `right_name` | string | Labels under the small windows. Default: Left / Right |
 | `door` | entity | `binary_sensor` that is `on` when the door or window is open |
 | `door_side` | string | `both` (default), `left` or `right`: the blind the door sits behind |
-| `buttons` | list | Buttons for the room. Leave it out for Up · Stop · Down (Open · Stop · Close on a top-down blind). `[]` shows no buttons |
+| `invert_top` | boolean | This room's own `invert_top`, when it differs from the card |
+| `blind_type`, `curtain_open`, `frame_style`, `cords`, `headrail`, `pleats` | string / boolean | This room's own look. Leave them out to use the card's |
+| `fabric_color`, `rail_color`, `frame_color`, `glass_color`, `fabric_opacity` | colour / number | This room's own colours. Leave them out to use the card's |
+| `buttons` | list | Buttons for the room. Leave it out for the standard buttons. `[]` shows no buttons |
 
-Each room needs at least `bottom`, `top` or (venetian and vertical blinds) `tilt`, or a pair: `left_bottom` and `right_bottom`, or `left_top` and `right_top`.
+Each room needs at least `bottom`, `top` or `tilt`, or a pair: `left_bottom` and `right_bottom`, or `left_top` and `right_top`.
 
 ### Button
 
@@ -170,143 +349,15 @@ Each room needs at least `bottom`, `top` or (venetian and vertical blinds) `tilt
 | `icon` | icon | Button icon |
 | `script` | entity | Script to run |
 | `entity` | entity | Scene, script, button or automation to run instead of `script` |
-| `tilt` | number | Turn the slats to this tilt, `0` (closed) to `100` (open). Venetian and vertical blinds |
 | `position` | map | Move the room's blinds: `top` and/or `bottom`, see [Button positions](#button-positions) |
+| `tilt` | number | Turn the slats to this tilt, `0` (closed) to `100` (open) |
 | `action` | string | `stop`: stop all blinds in the room |
-| `door_check` | boolean | Block the button while the door is open. Buttons with `position` work this out themselves. Set it on scripts and scenes that move the blind down |
+| `door_check` | boolean | Block the button while the door is open. Set it on scripts and scenes that move the blind down |
 | `data` | map | Variables passed to a script, or data for an automation |
 
-## Examples
+## More examples
 
-### One MotionBlinds blind, standard buttons
-
-```yaml
-type: custom:window-cover-card-pro
-rooms:
-  - name: Office
-    top: cover.office_top
-    bottom: cover.office_bottom
-```
-
-### Only a top rail or only a bottom rail
-
-A top-down blind opens by lowering the top rail; the fabric stays fixed at the bottom of the window. A bottom-up blind is a regular blind with only a bottom rail. A regular roller blind that closes from the top is a bottom-up blind here: use `bottom`.
-
-```yaml
-type: custom:window-cover-card-pro
-rooms:
-  - name: Bathroom        # top-down: only a top rail
-    top: cover.bathroom
-  - name: Study           # bottom-up: only a bottom rail
-    bottom: cover.study
-```
-
-A top-down blind uses `invert_top` like the top rail of any other blind: on (the default) for MotionBlinds, where `100` means the rail is at the top, `false` for blinds that report `0` at the top. Its standard buttons are **Open** (rail down, window free), **Stop** and **Close** (rail up). A door sensor isn't used, as the fabric never goes lower than the sill.
-
-![A top-down blind, a bottom-up blind, and two top-down blinds in one window](images/one-rail.png)
-
-### Roller blinds and roller shutters
-
-Set `blind_type` for the whole card or per room. A roller blind gets a plain fabric hanging from a roll; a roller shutter gets a box above the window and slats outside the glass, behind the frame. Both usually have only a bottom rail.
-
-```yaml
-type: custom:window-cover-card-pro
-rooms:
-  - name: Bedroom
-    bottom: cover.bedroom_roller
-    blind_type: roller
-    fabric_color: "#5b6b7a"
-  - name: Living room
-    bottom: cover.living_shutter
-    blind_type: shutter
-    fabric_color: "#9aa0a6"
-```
-
-In the editor, pick the type under **Look → Type of blind**.
-
-![A pleated blind, a roller blind, a roller shutter and a roller blind with a simple frame](images/types.png)
-
-### Venetian blinds with tilting slats
-
-```yaml
-type: custom:window-cover-card-pro
-blind_type: venetian
-rooms:
-  - name: Kitchen
-    bottom: cover.kitchen_blind
-```
-
-The window shows the slats as the cover reports them: closed at tilt `0`, wide open at `100`. A tilt slider under the window sets the tilt with `cover.set_cover_tilt_position`; the slats move along while you slide. The slider only shows when the cover reports a tilt position (`current_tilt_position`). Is the tilt a separate entity? Set it with `tilt`.
-
-![Venetian blinds with closed, half open and open slats, and one without tilt](images/venetian.png)
-
-### Curtains
-
-A curtain uses `bottom` as its cover: `100` is open, `0` is closed, as Home Assistant reports curtain motors. Drag the round handle sideways to open or close it.
-
-```yaml
-type: custom:window-cover-card-pro
-blind_type: curtain
-rooms:
-  - name: Living room       # two halves that part in the middle
-    bottom: cover.living_curtains
-  - name: Bedroom           # one curtain that gathers on the left
-    bottom: cover.bedroom_curtain
-    curtain_open: left
-```
-
-The standard buttons are **Open**, **Stop** and **Close**. In the editor, pick **Curtain** under **Look → Type of blind**, then where it opens to.
-
-![Curtains: two halves 40% open, closed, gathering to the left, and fully open to the right](images/curtains.png)
-
-### Vertical blinds
-
-Vertical blinds open sideways like curtains and tilt like venetian blinds. `bottom` is the cover that slides them (`100` = open), the tilt slider turns the slats, and `curtain_open` sets where they gather.
-
-```yaml
-type: custom:window-cover-card-pro
-rooms:
-  - name: Office
-    blind_type: vertical
-    bottom: cover.office_vertical
-    curtain_open: left
-```
-
-![Vertical blinds: closed with closed slats, closed with open slats, half open to the left, and parted in the middle](images/vertical.png)
-
-### Slats that only turn
-
-Some venetian and vertical blinds can only turn their slats. Give the room just a `tilt` entity, or a `bottom` cover that reports a tilt but no position: the slats then cover the whole window, there is nothing to drag, and the tilt slider and the **Open** · **Stop** · **Close** buttons turn them. The status reads *Slats open*, *Slats closed* or *Slats 40% open*.
-
-```yaml
-type: custom:window-cover-card-pro
-rooms:
-  - name: Bathroom
-    blind_type: venetian
-    tilt: cover.bathroom_slats
-```
-
-![Slats that only turn: a venetian blind 40% open, closed vertical slats, and a normal venetian blind for comparison](images/tilt-only.png)
-
-### Hunter Douglas PowerView (top rail counted from the top)
-
-```yaml
-type: custom:window-cover-card-pro
-invert_top: false         # every room below
-rooms:
-  - name: Living room
-    top: cover.living_top
-    bottom: cover.living_bottom
-  - name: Study
-    top: cover.study_top
-    bottom: cover.study_bottom
-  - name: Bedroom         # a MotionBlinds blind in the same card
-    top: cover.bedroom_top
-    bottom: cover.bedroom_bottom
-    invert_top: true
-```
-
-### Two blinds in one window, with a terrace door
+### Your own buttons, with a door behind the right blind
 
 ```yaml
 type: custom:window-cover-card-pro
@@ -333,40 +384,20 @@ rooms:
         position: { top: 0, bottom: 0 }
 ```
 
-### Your own colours
-
-Make the card look like your blinds. Here a light grey, light-filtering fabric with black rails and frame, and a dark blue blackout blind in the bedroom:
+### Hunter Douglas PowerView and MotionBlinds in one card
 
 ```yaml
 type: custom:window-cover-card-pro
-fabric_color: "#d9d9d6"
-rail_color: "#151515"
-frame_color: "#151515"
-fabric_opacity: 70
+invert_top: false         # PowerView: every room below
 rooms:
   - name: Living room
-    bottom: cover.living_room_bottom
-    top: cover.living_room_top
-  - name: Bedroom
-    bottom: cover.bedroom_bottom
+    top: cover.living_top
+    bottom: cover.living_bottom
+  - name: Bedroom         # a MotionBlinds blind in the same card
     top: cover.bedroom_top
-    fabric_color: "#3b4a6b"
-    fabric_opacity: 100
+    bottom: cover.bedroom_bottom
+    invert_top: true
 ```
-
-In the visual editor, open **Colours** and turn on **Use own colours** to get a colour picker for each part and a slider for the fabric's opacity. Each room has the same under **Own colours for this room**. Turn the switch off to go back to the theme colours.
-
-**Glass and the sun.** By default the glass shows the sky: light blue by day, an orange glow when the sun is near the horizon, purple-blue at dusk and dark blue at night. It uses the `sun.sun` entity that Home Assistant has by default. Add `weather: weather.home` (or pick it in the editor under **Sky and weather**) and the glass turns greyer with clouds, rain, fog or snow. Raindrops show on the glass when it rains (more and bigger when it pours), snowflakes when it snows and hailstones with hail. Turn **Drops on the glass** off (`rain_drops: false`) if you don't want them. Turn **Glass follows the sun** off (`sun_glass: false`) for a fixed `glass_color`.
-
-![Raindrops, heavy rain, rain at night, snowflakes and hailstones on the glass](images/weather.png)
-
-**Cords, headrail and pleats.** The card draws a headrail above the window, two fixed cords that hang to halfway the window with a small weight at the end, and fine pleats in the fabric. They take the rail colour. Turn them off under **Look** in the editor, or with `cords: false`, `headrail: false` or `pleats: false`, for the whole card or one room. The window has a realistic frame with a sash and a deep sill; `frame_style: simple` gives a thin frame instead.
-
-![Cords, headrail and pleats on a top-down/bottom-up blind, a top-down blind and a bottom-up blind, and a blind with all three turned off](images/look.png)
-
-![The same window on a dark theme](images/window-dark.png)
-
-You can also set the colours in a theme with `tdbu-fabric-color`, `tdbu-rail-color` and `tdbu-frame-color`. Colours set on the card win over the theme.
 
 ### The whole house, grouped by floor, with your own scripts
 
@@ -375,6 +406,7 @@ type: custom:window-cover-card-pro
 title: Whole house
 all_up: script.blinds_all_up
 all_down: script.blinds_all_down
+weather: weather.home
 menu:
   - name: Update positions
     icon: mdi:update
@@ -385,9 +417,8 @@ rooms:
     icon: mdi:chef-hat
     floor: Ground floor
     floor_icon: mdi:home-floor-0
-    bottom: cover.kitchen_bottom
-    left_bottom: cover.kitchen_left
-    right_bottom: cover.kitchen_right
+    bottom: cover.kitchen_blind
+    blind_type: roller
   - name: Dining room
     icon: mdi:silverware-variant
     floor: Ground floor
@@ -401,31 +432,36 @@ rooms:
     icon: mdi:bed
     floor: First floor
     floor_icon: mdi:home-floor-1
-    top: cover.bedroom_top
-    bottom: cover.bedroom_bottom
+    bottom: cover.bedroom_curtains
+    blind_type: curtain
 ```
 
-## Doors and windows
+## Coming from TDBU Blind Card Plus
 
-When `door` is `on`:
-
-- the room shows a **Door open** label;
-- the bottom rail can't be dragged lower, in "Both" or on the door's side (`door_side`). Up still works;
-- buttons that would move the blind down show a lock, and the card says why when you press them. Buttons with `position` work this out themselves. For scripts and scenes, set `door_check: true`;
-- **All down** says which rooms are skipped. Your script decides whether they are actually skipped, so add the door check to the script as well.
-
-The card only blocks what it sends itself. Automations and scripts still need their own door checks.
+- **Nothing to change.** `custom:tdbu-blind-card-plus` still works and shows the same card. New cards use `custom:window-cover-card-pro`.
+- **Theme variables** are now `window-cover-fabric-color`, `window-cover-rail-color` and `window-cover-frame-color`. The old `tdbu-…-color` names still work.
+- **card-mod users:** since 1.17.0 the card's inner class names are plain English (for example `.room`, `.frame`, `.fabric`, `.grip`, `.btn`). Styles that target the old short names need updating.
 
 ## Troubleshooting
 
 - **"Custom element doesn't exist: window-cover-card-pro"**: the resource isn't loaded. Check **Settings → Dashboards → Resources**, then reload the browser and clear the cache.
-- **The rails are upside down**: check that `top` and `bottom` aren't swapped. The top rail uses the top entity.
-- **Only the top rail moves the wrong way, or a closed blind shows as "Up"**: the card counts your top rail the wrong way round. MotionBlinds needs `invert_top` on, which is the default. PowerView needs `invert_top: false` on the card or the room.
-- **A MotionBlinds window shows the wrong position after a move**: the card shows what Home Assistant reports. The Motionblinds Matter bridge sometimes misses the last position of a move. "Moving…" then goes away after 2 minutes, but the position stays at the bridge's last report until the next update.
-- **The door doesn't block anything**: the sensor must be `on` when the door is open (device class door, window or opening).
+- **The card still looks like an older version**: the browser or the phone app holds the old file. Reload, or clear the app's frontend cache.
+- **The rails are upside down**: check that `top` and `bottom` aren't swapped.
+- **Only the top rail moves the wrong way, or a closed blind shows as "Up"**: the card counts your top rail the wrong way round. MotionBlinds needs `invert_top` on (the default), PowerView needs `invert_top: false`.
+- **A MotionBlinds window shows the wrong position after a move**: the card shows what Home Assistant reports. The Motionblinds Matter bridge sometimes misses the last position of a move. "Moving…" goes away after 2 minutes, but the position stays at the bridge's last report until the next update.
+- **No tilt slider**: the cover must report `current_tilt_position`, and the type must be `venetian` or `vertical`.
+- **The door doesn't block anything**: the sensor must be `on` when the door is open.
 - **Something else**: add `debug: true` to the card, and every command it sends is written to the browser console. Then [open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
 
 ## Changelog
+
+### 1.17.0
+
+- **README rewritten** around all window coverings, with a quick start and a section per type. All screenshots are now taken in Home Assistant itself, in a test setup with a cover for every type.
+- **Clearer names inside the card**: plain English class names, data attributes and CSS variables instead of short Dutch and Danish leftovers (`WindowCoverCard`, `.room`, `.frame`, `.fabric`, `.grip`, …). Nothing changes on your dashboard. If you style the card with card-mod, update selectors that use the old short names.
+- **Theme variables** `window-cover-fabric-color`, `window-cover-rail-color` and `window-cover-frame-color`. The old `tdbu-…-color` names still work.
+- English status texts now read "55% covered" instead of "55 % covered".
+- The version constant is now `CARD_VERSION`; the release workflow follows it.
 
 ### 1.16.0
 

@@ -17,7 +17,7 @@
  * `invert_top: false` for the whole card or per room.
  */
 
-const CARD_VERSION = "1.16.0";
+const CARD_VERSION = "1.17.0";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
 const MOVING_MS = 120000;    // "Moving…" only while the blind has sent an update this recently
@@ -37,7 +37,7 @@ const CARD_STRINGS = {
     skipped: l => `Skipped because the door is open: ${l}`, allGoingUp: "All blinds are going up",
     allGoingDown: "All blinds are going down", started: n => `${n} started`,
     both: "Both", left: "Left", right: "Right", topRail: "Top rail", bottomRail: "Bottom rail",
-    covered: p => `${p} % covered`, down: "Down", up: "Up", stop: "Stop", isDown: "Down", isUp: "Up", differ: "Left and right are different",
+    covered: p => `${p}% covered`, down: "Down", up: "Up", stop: "Stop", isDown: "Down", isUp: "Up", differ: "Left and right are different",
     moving: "Moving…", unknown: "Position unknown", missing: e => `Entity not found: ${e}`,
   },
   da: {
