@@ -17,7 +17,7 @@
  * `invert_top: false` for the whole card or per room.
  */
 
-const TDBU_VERSION = "1.15.0";
+const TDBU_VERSION = "1.15.1";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
 const MOVING_MS = 120000;    // "Moving…" only while the blind has sent an update this recently
@@ -319,8 +319,9 @@ class TdbuBlindCard extends HTMLElement {
       panes.forEach(p => { p.tiltish = tiltish; });
       // Only a tilt entity: the slats cover the whole window and only turn.
       const tiltStatic = tiltish && !hasBottom(r) && !hasTopRail(r) && !!r.tilt;
-      const buttons = (Array.isArray(r.buttons) ? r.buttons : curtain ? CURTAIN_BUTTONS : defaultButtons(r)).filter(Boolean);
-      return { id: `r${i}`, cfg: r, split, topOnly: topOnly(r) || curtain, curtain, tiltish, tiltStatic, curtainOpen: curtainOpen(c, r), label: r.name || "", panes, both: { top: r.top, bottom: r.bottom }, doorPanes, buttons, floor: r.floor || "" };
+      const baseButtons = curtain ? CURTAIN_BUTTONS : defaultButtons(r);
+      const buttons = (Array.isArray(r.buttons) ? r.buttons : baseButtons).filter(Boolean);
+      return { id: `r${i}`, cfg: r, split, topOnly: topOnly(r) || curtain, curtain, tiltish, tiltStatic, curtainOpen: curtainOpen(c, r), label: r.name || "", panes, both: { top: r.top, bottom: r.bottom }, doorPanes, buttons, baseButtons, floor: r.floor || "" };
     });
     const ents = new Set();
     this._rooms.forEach(r => {
@@ -341,7 +342,7 @@ class TdbuBlindCard extends HTMLElement {
     const old = this._hass;
     this._hass = hass;
     if (!this._config) return;
-    if (!this._built || (old && old.language !== hass.language)) { this._build(); this._update(); return; }
+    if (!this._built || (old && old.language !== hass.language) || this._tiltSig() !== this._sig) { this._build(); this._update(); return; }
     if (!old || this._ents.some(e => old.states[e] !== hass.states[e])) this._update();
   }
 
@@ -363,6 +364,7 @@ class TdbuBlindCard extends HTMLElement {
     if (this._built && this._hass) { this._build(); this._update(); }
   }
 
+  _tiltSig() { return this._rooms.map(r => this._tiltOnly(r) ? 1 : 0).join(""); }
   getCardSize() { return this._single ? 5 : 3 + this._rooms.length * 4; }
   getGridOptions() { return this._single ? { columns: 12, min_columns: 6 } : { columns: "full" }; }
 
@@ -380,7 +382,10 @@ class TdbuBlindCard extends HTMLElement {
   _build() {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const c = this._config, t = this._t;
-    this._rooms.forEach(r => { if (!Array.isArray(r.cfg.buttons) && this._hass && this._tiltOnly(r)) r.buttons = TILT_BUTTONS; });
+    // Slats that only turn get Open/Stop/Close for the tilt. A cover can report that only once it is
+    // available (e.g. after a restart), so set_hass rebuilds when this changes (see _tiltSig).
+    this._rooms.forEach(r => { if (!Array.isArray(r.cfg.buttons)) r.buttons = this._tiltOnly(r) ? TILT_BUTTONS : r.baseButtons; });
+    this._sig = this._tiltSig();
     const grip = (rid, tg, w) => `<div class="gr" data-g="${rid}|${tg}|${w}" role="slider" tabindex="0" aria-label="${w === "t" ? t.topRail : t.bottomRail}"><span></span><b></b></div>`;
     const frame = (r, tg, wd) => {
       const k = r.cfg, cords = lookOn(c, k, "cords"), head = lookOn(c, k, "headrail"), simple = frameStyle(c, k) === "simple", type = blindType(c, k);
@@ -586,8 +591,8 @@ class TdbuBlindCard extends HTMLElement {
         const fx = root.querySelector(`[data-fx="${f.dataset.fb}"]`);
         if (fx) fx.hidden = !(x && x.t <= 0.5 && x.b > x.t);
         // Drops sit on the outside of the glass: hide them where the fabric covers the window.
-        const d = f.previousElementSibling;
-        if (d && d.classList.contains("dr")) {
+        const d = f.parentElement.querySelector(".dr");
+        if (d) {
           const t0 = x ? x.t : 0, b0 = x ? x.b : 0;
           d.style.webkitMaskImage = d.style.maskImage = b0 > t0 ? `linear-gradient(to bottom,#000 ${t0}%,transparent ${t0}%,transparent ${b0}%,#000 ${b0}%)` : "none";
         }
@@ -634,7 +639,13 @@ class TdbuBlindCard extends HTMLElement {
   // ---------- actions ----------
   _call(domain, service, data) {
     if (this._config.debug) console.info("window-cover-card-pro", domain, service, data);
-    return this._hass.callService(domain, service, data);
+    // If Home Assistant refuses the command (it shows its own message), forget the position we
+    // asked for, so the card goes back to what the blind really reports.
+    return Promise.resolve(this._hass.callService(domain, service, data)).catch(err => {
+      [].concat((data && data.entity_id) || []).forEach(e => delete this._pending[e]);
+      if (this._config.debug) console.warn("window-cover-card-pro", service, err);
+      this._update();
+    });
   }
   _flash(el) { el.classList.add("sent"); setTimeout(() => el.classList.remove("sent"), 1200); }
   _find(e, sel) { // walks composedPath, so clicks inside <ha-icon> (own shadow DOM) also count
@@ -782,15 +793,19 @@ class TdbuBlindCard extends HTMLElement {
 
   _onKey(e) {
     const t = e.composedPath()[0];
-    const step = { ArrowUp: -5, ArrowDown: 5, PageUp: -20, PageDown: 20, Home: -100, End: 100 }[e.key];
-    if (!t.dataset || !t.dataset.g || !step) return;
-    e.preventDefault();
+    if (!t.dataset || !t.dataset.g) return;
     const [rid, tg, w] = t.dataset.g.split("|");
-    const r = this._rooms.find(x => x.id === rid);
+    const r = this._rooms.find(x => x.id === rid); if (!r) return;
+    // A curtain handle moves sideways: the arrow towards the closed side closes the curtain.
+    const side = r.curtain ? (r.curtainOpen === "right" ? -5 : 5) : 0;
+    const step = { ArrowUp: -5, ArrowDown: 5, PageUp: -20, PageDown: 20, Home: -100, End: 100, ArrowRight: side, ArrowLeft: -side }[e.key];
+    if (!step) return;
+    e.preventDefault();
     const idx = tg === "all" ? r.panes.map((_, i) => i) : [+tg];
     const cur = r.panes.map(p => this._pane(p)); if (idx.some(i => !cur[i])) return;
     this._drag = { r, tg, w, idx, rect: null, start: cur.map(x => x && { ...x }), vals: cur.map(x => x && { ...x }), blocked: false };
-    const base = w === "t" ? Math.min(...idx.map(i => cur[i].t)) : Math.max(...idx.map(i => cur[i].b));
+    // A fully raised bottom rail sits closer to the top rail than GAP: count from GAP, so a small step moves it.
+    const base = w === "t" ? Math.min(...idx.map(i => cur[i].t)) : Math.max(...idx.map(i => Math.max(cur[i].b, cur[i].t + GAP)));
     this._apply(base + step); // _apply keeps the rail inside the window, the gap and the door limit
     const d = this._drag; this._drag = null; this._send(d); this._update();
   }
@@ -1405,7 +1420,9 @@ class TdbuBlindCardEditor extends HTMLElement {
         const sunChanged = !!v.sun_glass !== sunGlassOn(c);
         if (v.sun_glass) delete c.sun_glass; else c.sun_glass = false; // on is the default, so only "off" is stored
         if (this._saveColors(c, v) || sunChanged) { this._fire(); this._render(); return; }
-        c.show_header = !!v.show_header;
+        // Only store the header switch when it was changed (the default depends on the number of rooms).
+        const hdr = c.show_header !== undefined ? !!c.show_header : c.rooms.length > 1;
+        if (!!v.show_header !== hdr) c.show_header = !!v.show_header;
         const inv = !!v.invert_top_all;
         if (inv === cardInvTop(c)) { this._fire(); return; }
         if (inv) delete c.invert_top; else c.invert_top = false; // on is the default, so only "off" is stored
@@ -1438,9 +1455,12 @@ class TdbuBlindCardEditor extends HTMLElement {
       ${Array.isArray(r.buttons) ? `<button class="add" data-act="defaults"><ha-icon icon="mdi:restore"></ha-icon>${esc(t.defaults)}</button>` : ""}</div></div>`;
 
     const tools = (act, fn) => det.querySelector(`[data-act="${act}"]`).addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); fn(); });
-    tools("up", () => { [c.rooms[i - 1], c.rooms[i]] = [c.rooms[i], c.rooms[i - 1]]; this._fire(); this._render(); });
-    tools("down", () => { [c.rooms[i + 1], c.rooms[i]] = [c.rooms[i], c.rooms[i + 1]]; this._fire(); this._render(); });
-    tools("del", () => { c.rooms.splice(i, 1); this._open.delete(i); this._fire(); this._render(); });
+    // Moving a room takes its open/closed state in the editor along.
+    const swap = j => { [c.rooms[j], c.rooms[i]] = [c.rooms[i], c.rooms[j]]; const oi = this._open.has(i), oj = this._open.has(j);
+      this._open.delete(i); this._open.delete(j); if (oi) this._open.add(j); if (oj) this._open.add(i); this._fire(); this._render(); };
+    tools("up", () => swap(i - 1));
+    tools("down", () => swap(i + 1));
+    tools("del", () => { c.rooms.splice(i, 1); this._open = new Set([...this._open].filter(x => x !== i).map(x => x > i ? x - 1 : x)); this._fire(); this._render(); });
 
     const cover = { entity: { domain: "cover" } };
     const roomData = () => ({ ...r, invert_top: r.invert_top !== undefined ? !!r.invert_top : cardInvTop(c), ...this._colorData(r, c) });
