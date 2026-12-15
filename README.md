@@ -42,6 +42,7 @@ A Home Assistant dashboard card for **every kind of window covering**: top-down/
 - **Door and window safety.** An open door behind a blind stops it from going *down*, by dragging or with a button.
 - **One room or the whole house.** One card per room, or every room in one card, grouped by floor, with *All up* and *All down*.
 - **Looks like your own.** Your colours for fabric, rails and frame, a see-through fabric, a realistic or simple frame, cords, headrail and pleats.
+- **Your window's shape.** Tall, square, landscape, wide or your own ratio, with one or more panes of glass behind one blind or curtain.
 - **A window that shows the sky.** The glass follows the sun from day to sunset to night. With a weather entity it turns greyer with clouds, and shows raindrops, snowflakes or hailstones.
 - **Visual editor.** Set everything up without YAML, including a different type for each room.
 - **Works everywhere.** Light and dark themes, phone and desktop, keyboard control, and 11 languages: English, Danish, Dutch, German, French, Spanish, Italian, Polish, Swedish, Norwegian and Portuguese.
@@ -233,6 +234,34 @@ In the editor: **Colours → Use own colours** for the whole card, or **Own colo
 
 You can also set the colours in a theme, with `window-cover-fabric-color`, `window-cover-rail-color` and `window-cover-frame-color`. Colours set on the card win over the theme.
 
+### Window shape and panes of glass
+
+Give the window its real shape with `window_ratio`: `tall` (the default), `square`, `landscape` (4:3), `wide` (2:1), or your own width:height such as `3:4` or `16:9`. With `window_panes` the window gets more panes of glass behind one blind or curtain: a number for equal panes (`2`, `3`), or widths such as `1:2:1` for a wide window between two narrow ones. Both work for every type, for the whole card or per room.
+
+```yaml
+type: custom:window-cover-card-pro
+rooms:
+  - name: Wide window
+    top: cover.living_room_top
+    bottom: cover.living_room_bottom
+    window_ratio: wide
+    window_panes: "1:2:1"
+  - name: Patio doors
+    bottom: cover.patio_curtains
+    blind_type: curtain
+    window_ratio: landscape
+    window_panes: 2
+  - name: Square window
+    bottom: cover.kitchen_roller_blind
+    blind_type: roller
+    window_ratio: square
+    window_panes: 2
+```
+
+![A wide window with a narrow pane on each side, patio doors behind one curtain, and a square window with two panes](images/shapes.png)
+
+In the editor: **Look → Window shape** and **Panes of glass**, or the same fields in a room. A room with two blinds (left and right) already has a pane per blind, so `window_panes` isn't used there.
+
 ### The sky and the weather
 
 The glass shows the sky, using the `sun.sun` entity Home Assistant has by default: light blue by day, orange when the sun is low, purple-blue at dusk and dark blue at night. Turn it off with `sun_glass: false` for a fixed `glass_color`.
@@ -308,6 +337,8 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `fabric_color`, `rail_color`, `frame_color` | colour | theme colours | Colours of the fabric, rails and frame, as `"#rrggbb"` or any CSS colour. Each room can set its own |
 | `fabric_opacity` | number | `100` | How solid the fabric looks, `10` to `100`. Lower lets the window show through. Each room can set its own |
 | `frame_style` | string | `realistic` | `realistic`: frame, sash and a deep sill. `simple`: a thin frame. Each room can set its own |
+| `window_ratio` | string | `tall` | Shape of the window: `tall`, `square`, `landscape` (4:3), `wide` (2:1), or width:height such as `3:4`. Each room can set its own |
+| `window_panes` | number / string / list | `1` | Panes of glass behind one blind: a number of equal panes, or widths such as `"1:2:1"` or `[1, 2, 1]` (up to 6). Each room can set its own; not used for a room with two blinds |
 | `cords` | boolean | `true` for pleated | Cords with small weights next to the fabric. Each room can set its own |
 | `headrail` | boolean | `true` | A bar above the window that the blind hangs from. Each room can set its own |
 | `pleats` | boolean | `true` for pleated | Fine lines in the fabric. Each room can set its own |
@@ -335,7 +366,7 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `door` | entity | `binary_sensor` that is `on` when the door or window is open |
 | `door_side` | string | `both` (default), `left` or `right`: the blind the door sits behind |
 | `invert_top` | boolean | This room's own `invert_top`, when it differs from the card |
-| `blind_type`, `curtain_open`, `frame_style`, `cords`, `headrail`, `pleats` | string / boolean | This room's own look. Leave them out to use the card's |
+| `blind_type`, `curtain_open`, `frame_style`, `window_ratio`, `window_panes`, `cords`, `headrail`, `pleats` | string / boolean | This room's own look. Leave them out to use the card's |
 | `fabric_color`, `rail_color`, `frame_color`, `glass_color`, `fabric_opacity` | colour / number | This room's own colours. Leave them out to use the card's |
 | `buttons` | list | Buttons for the room. Leave it out for the standard buttons. `[]` shows no buttons |
 
@@ -454,6 +485,13 @@ rooms:
 - **Something else**: add `debug: true` to the card, and every command it sends is written to the browser console. Then [open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
 
 ## Changelog
+
+### 1.18.0
+
+- **Window shape**: `window_ratio` gives the window its real shape: `tall` (as before), `square`, `landscape`, `wide`, or your own width:height such as `3:4`. A room with two blinds and its own shape shows the Left and Right windows below the big one.
+- **Panes of glass**: `window_panes` divides the window into panes behind one blind or curtain, equal (`3`) or with your own widths (`1:2:1`). For every type, so a curtain can hang in front of patio doors or a roller blind over a wide window.
+- Both for the whole card or per room, and in the editor under **Look** and in each room, in all 11 languages.
+- Fix: since 1.17.0 a change in a room in the editor (such as its name) was not saved unless the form was redrawn.
 
 ### 1.17.0
 
