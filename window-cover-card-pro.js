@@ -17,7 +17,7 @@
  * `invert_top: false` for the whole card or per room.
  */
 
-const CARD_VERSION = "1.17.0";
+const CARD_VERSION = "1.18.0";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
 const MOVING_MS = 120000;    // "Moving…" only while the blind has sent an update this recently
@@ -229,6 +229,45 @@ const CURTAIN_BUTTONS = [
   { name: "@stop", icon: "mdi:stop", action: "stop" },
   { name: "@closeBtn", icon: "mdi:curtains-closed", position: { bottom: 0 } },
 ];
+// window_ratio: the window's width:height. "tall" (the default), "square", "landscape", "wide", or your own as "3:4".
+const RATIOS = { square: 1, landscape: 4 / 3, wide: 2 };
+const windowRatio = (card, room) => {
+  const v = room.window_ratio !== undefined ? room.window_ratio : card.window_ratio;
+  if (v === undefined || v === null || v === "" || v === "tall") return null;
+  if (RATIOS[v]) return RATIOS[v];
+  const m = String(v).trim().match(/^(\d+(?:[.,]\d+)?)\s*[:/x]\s*(\d+(?:[.,]\d+)?)$/i);
+  const n = m ? parseFloat(m[1].replace(",", ".")) / parseFloat(m[2].replace(",", ".")) : parseFloat(v);
+  return Number.isFinite(n) && n > 0 ? Math.max(0.25, Math.min(4, n)) : null;
+};
+// Size of the window picture (frame width and height in px, border not included) for a ratio; null = the classic sizes.
+const windowSize = (ratio, split) => {
+  if (!ratio) return split ? { w: 120, h: 124, mini: 40 } : { w: 64, h: 124 };
+  let W = ratio * 132, H = 132; // with the 4px border on each side
+  if (W > 244) { W = 244; H = Math.max(58, W / ratio); }
+  const w = Math.round(W) - 8, h = Math.round(H) - 8;
+  return { w, h, mini: Math.max(24, Math.round(w / 3)) };
+};
+// window_panes: the glass panes behind one blind. A number (equal panes) or widths such as "1:2:1" or [1, 2, 1].
+const windowPanes = (card, room) => {
+  const v = room.window_panes !== undefined ? room.window_panes : card.window_panes;
+  const list = Array.isArray(v) ? v : typeof v === "number" ? Array(Math.round(v)).fill(1)
+    : typeof v === "string" ? (/^\s*\d+\s*$/.test(v) ? Array(Math.round(+v)).fill(1) : v.split(/[:,\s]+/)) : [];
+  const w = list.map(x => +String(x).replace(",", ".")).filter(x => Number.isFinite(x) && x > 0).slice(0, 6);
+  return w.length > 1 ? w : null;
+};
+// The sash(es) of one blind's part of the window, with a mullion between panes.
+const glass = (weights, simple) => {
+  if (!weights) return simple ? "" : `<div class="sash"></div>`;
+  const sum = weights.reduce((a, b) => a + b, 0), g = simple ? 3 : 4, n = weights.length;
+  let at = 0, h = "";
+  weights.forEach((wt, i) => {
+    const s = at / sum, e = (at + wt) / sum; at += wt;
+    const l = i ? g / 2 : 0, r = i < n - 1 ? g / 2 : 0;
+    if (!simple) h += `<div class="sash" style="left:calc(${(s * 100).toFixed(3)}% + ${l}px);right:auto;width:calc(${((e - s) * 100).toFixed(3)}% - ${l + r}px)"></div>`;
+    if (i < n - 1) h += `<div class="mullion${simple ? " simple" : ""}" style="left:calc(${(e * 100).toFixed(3)}% - ${g / 2}px);width:${g}px"></div>`;
+  });
+  return h;
+};
 const blindType = (card, room) => { const v = room.blind_type !== undefined ? room.blind_type : card.blind_type; return BLIND_TYPES.includes(v) ? v : "pleated"; };
 // Cords and pleats belong to pleated blinds: for the other types they are off unless set on.
 const lookOn = (card, room, key) => {
@@ -401,23 +440,23 @@ class WindowCoverCard extends HTMLElement {
     this._rooms.forEach(r => { if (!Array.isArray(r.cfg.buttons)) r.buttons = this._tiltOnly(r) ? TILT_BUTTONS : r.baseButtons; });
     this._sig = this._tiltSig();
     const grip = (rid, tg, w) => `<div class="grip" data-grip="${rid}|${tg}|${w}" role="slider" tabindex="0" aria-label="${w === "t" ? t.topRail : t.bottomRail}"><span></span><b></b></div>`;
-    const frame = (r, tg, wd) => {
-      const k = r.cfg, cords = lookOn(c, k, "cords"), head = lookOn(c, k, "headrail"), simple = frameStyle(c, k) === "simple", type = blindType(c, k);
+    const frame = (r, tg, wd, ht = 124) => {
+      const k = r.cfg, panesW = r.split ? null : windowPanes(c, r.cfg), cords = lookOn(c, k, "cords"), head = lookOn(c, k, "headrail"), simple = frameStyle(c, k) === "simple", type = blindType(c, k);
       const idx = tg === "all" ? r.panes.map((_, i) => i) : [+tg];
       if (r.curtain) {
         // A curtain hangs in front of the window from a rod; its panels and a handle on their inner edge.
         const n = idx.length, co = r.curtainOpen;
-        let h = idx.map(i => `<div class="pane"><div class="drops"></div>${simple ? "" : `<div class="sash"></div>`}</div>`).join("");
+        let h = idx.map(i => `<div class="pane"><div class="drops"></div>${glass(panesW, simple)}</div>`).join("");
         h += idx.map((i, j) => {
           const box = `left:calc(${j} * (100% - ${(n - 1) * 4}px) / ${n} + ${j * 4}px);width:calc((100% - ${(n - 1) * 4}px) / ${n})`;
           const panels = (co === "center" ? ["l", "r"] : [co === "left" ? "l" : "r"]).map(sd => `<div class="curtain-panel side-${sd} ${type}" data-curtain="${r.id}|${tg}|${i}|${sd}"></div>`).join("");
           return `<div class="curtain-box" style="${box}">${panels}</div>`;
         }).join("");
         h += `<div class="grip grip-x" data-grip="${r.id}|${tg}|b" role="slider" tabindex="0" aria-label="${esc(t.curtain)}"><b></b></div>`;
-        return `${head ? `<div class="headrail ${type}" style="width:${wd + (type === "curtain" ? 14 : 10)}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px">${h}</div><div class="sill${simple ? " simple" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>`;
+        return `${head ? `<div class="headrail ${type}" style="width:${wd + (type === "curtain" ? 14 : 10)}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px${ht !== 124 ? `;height:${ht}px` : ""}">${h}</div><div class="sill${simple ? " simple" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>`;
       }
       const hasTop = tg === "all" ? !!(r.both.top || r.panes.some(p => p.top)) : !!r.panes[+tg].top;
-      let h = idx.map(i => `<div class="pane${type === "shutter" ? " outside" : ""}"><div class="drops"></div>${simple ? "" : `<div class="sash"></div>`}<div class="fabric ${type}${lookOn(c, k, "pleats") ? " pleats" : ""}" data-fabric="${r.id}|${tg}|${i}"></div>${tg === "all" && r.split ? `<div class="rail" data-rail="${r.id}|${i}|t"></div><div class="rail" data-rail="${r.id}|${i}|b"></div>` : ""}</div>`).join("");
+      let h = idx.map(i => `<div class="pane${type === "shutter" ? " outside" : ""}"><div class="drops"></div>${glass(panesW, simple)}<div class="fabric ${type}${lookOn(c, k, "pleats") ? " pleats" : ""}" data-fabric="${r.id}|${tg}|${i}"></div>${tg === "all" && r.split ? `<div class="rail" data-rail="${r.id}|${i}|t"></div><div class="rail" data-rail="${r.id}|${i}|b"></div>` : ""}</div>`).join("");
       const hasBot = tg === "all" ? !!(r.both.bottom || r.panes.some(p => p.bottom)) : !!r.panes[+tg].bottom;
       // When the top rail is at the top, the fabric also covers the top of the frame, up to the headrail.
       const n = idx.length;
@@ -426,18 +465,20 @@ class WindowCoverCard extends HTMLElement {
       // Cords hang from the headrail, over the top of the frame, to halfway the window.
       if (cords) h += idx.map((i, j) => `<div class="cords" style="left:calc(${j} * (100% - ${(n - 1) * 4}px) / ${n} + ${j * 4}px);width:calc((100% - ${(n - 1) * 4}px) / ${n})"><i class="cord left"></i><i class="cord right"></i><i class="weight left"></i><i class="weight right"></i></div>`).join("");
       h += (hasTop ? grip(r.id, tg, "t") : "") + (hasBot ? grip(r.id, tg, "b") : "");
-      return `${head ? `<div class="headrail ${type}" style="width:${wd + 10}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px">${h}</div><div class="sill${simple ? " simple" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>`;
+      return `${head ? `<div class="headrail ${type}" style="width:${wd + 10}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px${ht !== 124 ? `;height:${ht}px` : ""}">${h}</div><div class="sill${simple ? " simple" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>`;
     };
     const room = r => {
-      const k = r.cfg;
-      const minis = r.split ? `<div class="divider"></div>` + r.panes.map((p, i) => `<div class="column">${frame(r, String(i), 40)}<div class="label">${esc(p.name || (i ? t.right : t.left))}</div></div>`).join("") : "";
+      const k = r.cfg, size = windowSize(windowRatio(c, k), r.split);
+      // With a window_ratio, the Left/Right windows of a split room get their own row below.
+      const wide = !!(r.split && windowRatio(c, k));
+      const minis = !r.split ? "" : (wide ? `<div class="mini-row">` : `<div class="divider"></div>`) + r.panes.map((p, i) => `<div class="column">${frame(r, String(i), size.mini, size.h)}<div class="label">${esc(p.name || (i ? t.right : t.left))}</div></div>`).join("") + (wide ? "</div>" : "");
       const btns = r.buttons.map((b, i) => `<button class="btn" data-btn="${r.id}|${i}"><ha-icon icon="${esc(b.icon || "mdi:blinds")}"></ha-icon><span>${esc(this._label(b.name))}</span></button>`).join("");
       const cs = colorStyle(c, k);
       return `<ha-card class="room" data-room="${r.id}"${cs ? ` style="${esc(cs)}"` : ""}>
         <div class="head"><div class="icon"><ha-icon icon="${esc(k.icon || "mdi:blinds-horizontal")}"></ha-icon></div>
           <div class="title"><div class="name">${esc(this._roomName(r))}</div><div class="state" data-state="${r.id}"></div></div>
           <span class="pill" data-door="${r.id}" hidden><ha-icon icon="mdi:door-open"></ha-icon>${esc(t.doorOpen)}</span></div>
-        <div class="window"><div class="column">${frame(r, "all", r.split ? 120 : 64)}${r.split ? `<div class="label">${esc(t.both)}</div>` : ""}</div>${minis}</div>
+        <div class="window${wide ? " wrap" : ""}"><div class="column">${frame(r, "all", size.w, size.h)}${r.split ? `<div class="label">${esc(t.both)}</div>` : ""}</div>${minis}</div>
         ${TILTING.includes(blindType(c, k)) ? `<div class="tilt" data-tilt-row="${r.id}" hidden><ha-icon icon="mdi:blinds-horizontal"></ha-icon><input type="range" min="0" max="100" step="5" data-tilt="${r.id}" aria-label="${esc(t.tilt)}"><span data-tilt-value="${r.id}"></span></div>` : ""}
         ${btns ? `<div class="buttons">${btns}</div>` : ""}
         ${k.tilt && !TILTING.includes(blindType(c, k)) ? `<div class="msg">${esc(t.tiltIgnored)}</div>` : ""}
@@ -877,7 +918,12 @@ ha-card{padding:14px 16px}
 .headrail.shutter{height:12px;border-radius:2px;background:var(--frame);box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 75%,#000),inset 0 -2px 0 color-mix(in srgb,var(--frame) 80%,#000)}
 .fabric.roller{box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 25%,transparent)}
 .fabric.shutter{background-image:repeating-linear-gradient(to bottom,color-mix(in srgb,#fff 18%,transparent) 0 1px,transparent 1px 5px,color-mix(in srgb,#000 22%,transparent) 5px 6px)}
-.pane.outside .sash{z-index:1}
+.pane.outside .sash,.pane.outside .mullion{z-index:1}
+.window.wrap{flex-wrap:wrap} /* a window_ratio with two blinds: the Left/Right windows go below */
+.mini-row{display:flex;gap:12px;justify-content:center;flex-basis:100%}
+/* Between two panes of glass: a mullion in the frame colour. */
+.mullion{position:absolute;top:0;bottom:0;background:var(--frame);pointer-events:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 78%,#000)}
+.mullion.simple{box-shadow:none}
 /* Venetian blind: slats that open with the tilt (--open 0 = closed, 1 = fully open). */
 .fabric.venetian{--slat:calc(6px * (1 - var(--open,0) * .75));background:repeating-linear-gradient(to bottom,var(--fabric) 0 var(--slat),color-mix(in srgb,#000 18%,var(--fabric)) var(--slat) calc(var(--slat) + .7px),transparent calc(var(--slat) + .7px) 6px)}
 /* Curtains: a rod with finials, gathered folds, a round handle on the inner edge. */
@@ -943,6 +989,7 @@ ha-card{padding:14px 16px}
 
 const EDITOR_STRINGS = {
   en: {
+    window_ratio: "Window shape", wr_tall: "Tall (standard)", wr_square: "Square", wr_landscape: "Landscape (4:3)", wr_wide: "Wide (2:1)", wr_custom: "Own ratio", window_ratio_text: "Own ratio (width:height)", window_ratio_text_help: "For example 3:4 or 16:9", window_panes: "Panes of glass", window_panes_help: "2 or 3 for equal panes, or widths such as 1:2:1. Empty = one pane. Not used with two blinds in one window",
     bt_card: "Same as the card",
     bt_vertical: "Vertical blind",
     bt_curtain: "Curtain", curtain_open: "Curtain opens to", co_center: "Middle (two halves)", co_left: "Left", co_right: "Right",
@@ -978,6 +1025,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Standard buttons are used: up, stop and down.",
   },
   da: {
+    window_ratio: "Vinduets form", wr_tall: "Højt (standard)", wr_square: "Kvadratisk", wr_landscape: "Bredformat (4:3)", wr_wide: "Bredt (2:1)", wr_custom: "Eget forhold", window_ratio_text: "Eget forhold (bredde:højde)", window_ratio_text_help: "For eksempel 3:4 eller 16:9", window_panes: "Ruder", window_panes_help: "2 eller 3 for lige brede ruder, eller bredder som 1:2:1. Tom = én rude. Bruges ikke med to gardiner i ét vindue",
     bt_card: "Samme som kortet",
     bt_vertical: "Lodret lamelgardin",
     bt_curtain: "Gardin", curtain_open: "Gardinet åbner mod", co_center: "Midten (to halvdele)", co_left: "Venstre", co_right: "Højre",
@@ -1013,6 +1061,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Standardknapperne bruges: op, stop og ned.",
   },
   nl: {
+    window_ratio: "Vorm van het raam", wr_tall: "Staand (standaard)", wr_square: "Vierkant", wr_landscape: "Liggend (4:3)", wr_wide: "Breed (2:1)", wr_custom: "Eigen verhouding", window_ratio_text: "Eigen verhouding (breedte:hoogte)", window_ratio_text_help: "Bijvoorbeeld 3:4 of 16:9", window_panes: "Ruiten", window_panes_help: "2 of 3 voor even brede ruiten, of breedtes zoals 1:2:1. Leeg = één ruit. Niet bij twee jaloezieën in één raam",
     bt_card: "Zoals de kaart",
     bt_vertical: "Verticale lamellen",
     bt_curtain: "Gordijn", curtain_open: "Gordijn gaat open naar", co_center: "Midden (twee delen)", co_left: "Links", co_right: "Rechts",
@@ -1048,6 +1097,7 @@ const EDITOR_STRINGS = {
     standardButtons: "De standaardknoppen worden gebruikt: omhoog, stop en omlaag.",
   },
   de: {
+    window_ratio: "Fensterform", wr_tall: "Hoch (Standard)", wr_square: "Quadratisch", wr_landscape: "Quer (4:3)", wr_wide: "Breit (2:1)", wr_custom: "Eigenes Verhältnis", window_ratio_text: "Eigenes Verhältnis (Breite:Höhe)", window_ratio_text_help: "Zum Beispiel 3:4 oder 16:9", window_panes: "Scheiben", window_panes_help: "2 oder 3 für gleich breite Scheiben, oder Breiten wie 1:2:1. Leer = eine Scheibe. Nicht bei zwei Rollos in einem Fenster",
     bt_card: "Wie die Karte",
     bt_vertical: "Lamellenvorhang",
     bt_curtain: "Vorhang", curtain_open: "Vorhang öffnet nach", co_center: "Mitte (zwei Hälften)", co_left: "Links", co_right: "Rechts",
@@ -1083,6 +1133,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Es werden die Standardtasten verwendet: hoch, stopp und runter.",
   },
   fr: {
+    window_ratio: "Forme de la fenêtre", wr_tall: "Haute (standard)", wr_square: "Carrée", wr_landscape: "Paysage (4:3)", wr_wide: "Large (2:1)", wr_custom: "Proportion personnalisée", window_ratio_text: "Proportion personnalisée (largeur:hauteur)", window_ratio_text_help: "Par exemple 3:4 ou 16:9", window_panes: "Vitres", window_panes_help: "2 ou 3 pour des vitres de même largeur, ou des largeurs comme 1:2:1. Vide = une vitre. Pas utilisé avec deux stores dans une fenêtre",
     bt_card: "Comme la carte",
     bt_vertical: "Store à bandes verticales",
     bt_curtain: "Rideau", curtain_open: "Le rideau s’ouvre vers", co_center: "Milieu (deux pans)", co_left: "Gauche", co_right: "Droite",
@@ -1118,6 +1169,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Les boutons standard sont utilisés : monter, stop et descendre.",
   },
   es: {
+    window_ratio: "Forma de la ventana", wr_tall: "Alta (estándar)", wr_square: "Cuadrada", wr_landscape: "Apaisada (4:3)", wr_wide: "Ancha (2:1)", wr_custom: "Proporción propia", window_ratio_text: "Proporción propia (ancho:alto)", window_ratio_text_help: "Por ejemplo 3:4 o 16:9", window_panes: "Cristales", window_panes_help: "2 o 3 para cristales del mismo ancho, o anchos como 1:2:1. Vacío = un cristal. No se usa con dos persianas en una ventana",
     bt_card: "Igual que la tarjeta",
     bt_vertical: "Cortina de lamas verticales",
     bt_curtain: "Cortina", curtain_open: "La cortina se abre hacia", co_center: "Centro (dos partes)", co_left: "Izquierda", co_right: "Derecha",
@@ -1153,6 +1205,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Se usan los botones estándar: subir, parar y bajar.",
   },
   it: {
+    window_ratio: "Forma della finestra", wr_tall: "Alta (standard)", wr_square: "Quadrata", wr_landscape: "Orizzontale (4:3)", wr_wide: "Larga (2:1)", wr_custom: "Proporzione propria", window_ratio_text: "Proporzione propria (larghezza:altezza)", window_ratio_text_help: "Per esempio 3:4 o 16:9", window_panes: "Vetri", window_panes_help: "2 o 3 per vetri della stessa larghezza, o larghezze come 1:2:1. Vuoto = un vetro. Non usato con due tende in una finestra",
     bt_card: "Come la scheda",
     bt_vertical: "Tenda a bande verticali",
     bt_curtain: "Tenda", curtain_open: "La tenda si apre verso", co_center: "Centro (due teli)", co_left: "Sinistra", co_right: "Destra",
@@ -1188,6 +1241,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Vengono usati i pulsanti standard: su, stop e giù.",
   },
   pl: {
+    window_ratio: "Kształt okna", wr_tall: "Wysokie (standard)", wr_square: "Kwadratowe", wr_landscape: "Poziome (4:3)", wr_wide: "Szerokie (2:1)", wr_custom: "Własne proporcje", window_ratio_text: "Własne proporcje (szerokość:wysokość)", window_ratio_text_help: "Na przykład 3:4 lub 16:9", window_panes: "Szyby", window_panes_help: "2 lub 3 dla szyb tej samej szerokości albo szerokości jak 1:2:1. Puste = jedna szyba. Nieużywane przy dwóch roletach w jednym oknie",
     bt_card: "Jak karta",
     bt_vertical: "Żaluzja pionowa",
     bt_curtain: "Zasłona", curtain_open: "Zasłona otwiera się w", co_center: "Środek (dwie połowy)", co_left: "Lewo", co_right: "Prawo",
@@ -1223,6 +1277,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Używane są standardowe przyciski: góra, stop i dół.",
   },
   sv: {
+    window_ratio: "Fönstrets form", wr_tall: "Högt (standard)", wr_square: "Kvadratiskt", wr_landscape: "Liggande (4:3)", wr_wide: "Brett (2:1)", wr_custom: "Eget förhållande", window_ratio_text: "Eget förhållande (bredd:höjd)", window_ratio_text_help: "Till exempel 3:4 eller 16:9", window_panes: "Glasrutor", window_panes_help: "2 eller 3 för lika breda rutor, eller bredder som 1:2:1. Tomt = en ruta. Används inte med två gardiner i ett fönster",
     bt_card: "Samma som kortet",
     bt_vertical: "Lamellgardin",
     bt_curtain: "Gardin", curtain_open: "Gardinen öppnas åt", co_center: "Mitten (två halvor)", co_left: "Vänster", co_right: "Höger",
@@ -1258,6 +1313,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Standardknapparna används: upp, stopp och ner.",
   },
   nb: {
+    window_ratio: "Vinduets form", wr_tall: "Høyt (standard)", wr_square: "Kvadratisk", wr_landscape: "Liggende (4:3)", wr_wide: "Bredt (2:1)", wr_custom: "Eget forhold", window_ratio_text: "Eget forhold (bredde:høyde)", window_ratio_text_help: "For eksempel 3:4 eller 16:9", window_panes: "Glassruter", window_panes_help: "2 eller 3 for like brede ruter, eller bredder som 1:2:1. Tomt = én rute. Brukes ikke med to gardiner i ett vindu",
     bt_card: "Samme som kortet",
     bt_vertical: "Vertikal lamellgardin",
     bt_curtain: "Gardin", curtain_open: "Gardinen åpnes mot", co_center: "Midten (to halvdeler)", co_left: "Venstre", co_right: "Høyre",
@@ -1293,6 +1349,7 @@ const EDITOR_STRINGS = {
     standardButtons: "Standardknappene brukes: opp, stopp og ned.",
   },
   pt: {
+    window_ratio: "Forma da janela", wr_tall: "Alta (padrão)", wr_square: "Quadrada", wr_landscape: "Horizontal (4:3)", wr_wide: "Larga (2:1)", wr_custom: "Proporção própria", window_ratio_text: "Proporção própria (largura:altura)", window_ratio_text_help: "Por exemplo 3:4 ou 16:9", window_panes: "Vidros", window_panes_help: "2 ou 3 para vidros da mesma largura, ou larguras como 1:2:1. Vazio = um vidro. Não usado com duas cortinas numa janela",
     bt_card: "Igual ao cartão",
     bt_vertical: "Lâminas verticais",
     bt_curtain: "Cortina", curtain_open: "A cortina abre para", co_center: "Centro (duas partes)", co_left: "Esquerda", co_right: "Direita",
@@ -1338,6 +1395,13 @@ async function ensureHaForm() {
     await card.constructor.getConfigElement();
   } catch (_) { /* older frontends load ha-form on their own */ }
 }
+
+// Editor: window_ratio as a choice (a preset, or "custom" with the ratio in its own field) and window_panes as text.
+const RATIO_CHOICES = ["tall", "square", "landscape", "wide", "custom"];
+const ratioChoice = v => v === undefined ? undefined : RATIO_CHOICES.includes(v) && v !== "custom" ? v : "custom";
+const ratioText = v => v === undefined || RATIO_CHOICES.includes(v) ? "" : String(v);
+const panesText = v => v === undefined ? "" : Array.isArray(v) ? v.join(":") : String(v);
+const panesValue = v => { const t = String(v == null ? "" : v).trim(); return !t ? undefined : /^\d+$/.test(t) ? +t : t; };
 
 class WindowCoverCardEditor extends HTMLElement {
   setConfig(config) {
@@ -1413,7 +1477,7 @@ class WindowCoverCardEditor extends HTMLElement {
         <button class="add" data-act="addRoom"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.addRoom)}</button></div>`;
 
     const general = this._form(
-      { title: c.title, show_header: c.show_header !== undefined ? c.show_header : c.rooms.length > 1, all_up: c.all_up, all_down: c.all_down, invert_top_all: invertTopDefault(c), sun_glass: sunGlassOn(c), weather: c.weather, ...Object.fromEntries(LOOK_KEYS.map(k => [k, lookOn(c, {}, k)])), frame_style: frameStyle(c, {}), blind_type: blindType(c, {}), curtain_open: curtainOpen(c, {}), rain_drops: c.rain_drops !== false, ...this._colorData(c) },
+      { title: c.title, show_header: c.show_header !== undefined ? c.show_header : c.rooms.length > 1, all_up: c.all_up, all_down: c.all_down, invert_top_all: invertTopDefault(c), sun_glass: sunGlassOn(c), weather: c.weather, ...Object.fromEntries(LOOK_KEYS.map(k => [k, lookOn(c, {}, k)])), frame_style: frameStyle(c, {}), window_ratio: ratioChoice(c.window_ratio) || "tall", window_ratio_text: ratioText(c.window_ratio), window_panes: panesText(c.window_panes), blind_type: blindType(c, {}), curtain_open: curtainOpen(c, {}), rain_drops: c.rain_drops !== false, ...this._colorData(c) },
       [
         { name: "title", selector: { text: {} } },
         { name: "show_header", selector: { boolean: {} } },
@@ -1432,6 +1496,9 @@ class WindowCoverCardEditor extends HTMLElement {
           { name: "blind_type", selector: { select: { mode: "dropdown", options: BLIND_TYPES.map(v => ({ value: v, label: t["bt_" + v] })) } } },
           ...(SIDEWAYS.includes(blindType(c, {})) ? [{ name: "curtain_open", selector: { select: { mode: "dropdown", options: ["center", "left", "right"].map(v => ({ value: v, label: t["co_" + v] })) } } }] : []),
           { name: "frame_style", selector: { select: { mode: "dropdown", options: [{ value: "realistic", label: t.fs_realistic }, { value: "simple", label: t.fs_simple }] } } },
+          { name: "window_ratio", selector: { select: { mode: "dropdown", options: RATIO_CHOICES.map(v => ({ value: v, label: t["wr_" + v] })) } } },
+          ...(ratioChoice(c.window_ratio) === "custom" ? [{ name: "window_ratio_text", selector: { text: {} } }] : []),
+          { name: "window_panes", selector: { text: {} } },
           ...LOOK_KEYS.map(k => ({ name: k, selector: { boolean: {} } })),
         ] },
       ],
@@ -1439,6 +1506,11 @@ class WindowCoverCardEditor extends HTMLElement {
         ["title", "all_up", "all_down"].forEach(k => { if (v[k]) c[k] = v[k]; else delete c[k]; });
         LOOK_KEYS.forEach(k => { const def = lookOn({ blind_type: v.blind_type }, {}, k); if (!!v[k] === def) delete c[k]; else c[k] = !!v[k]; }); // store only what differs from the type
         if (v.frame_style === "simple") c.frame_style = "simple"; else delete c.frame_style; // realistic is the default
+        const wasCustom = ratioChoice(c.window_ratio) === "custom";
+        if (v.window_ratio === "custom") c.window_ratio = String(v.window_ratio_text || "").trim() || "custom";
+        else if (v.window_ratio && v.window_ratio !== "tall") c.window_ratio = v.window_ratio; else delete c.window_ratio; // tall is the default
+        const panes = panesValue(v.window_panes); if (panes === undefined) delete c.window_panes; else c.window_panes = panes;
+        if (wasCustom !== (v.window_ratio === "custom")) { this._fire(); this._render(); return; } // show or hide the own-ratio field
         if (v.curtain_open === "left" || v.curtain_open === "right") c.curtain_open = v.curtain_open; else delete c.curtain_open;
         const typeChanged = (c.blind_type || "pleated") !== (v.blind_type || "pleated");
         if (v.blind_type && v.blind_type !== "pleated") c.blind_type = v.blind_type; else delete c.blind_type;
@@ -1494,13 +1566,17 @@ class WindowCoverCardEditor extends HTMLElement {
 
     const cover = { entity: { domain: "cover" } };
     const cardType = blindType(c, {}), roomType = blindType(c, r);
-    const roomData = () => ({ ...r, blind_type: r.blind_type || "card", curtain_open: r.curtain_open || "card", invert_top: r.invert_top !== undefined ? !!r.invert_top : invertTopDefault(c), ...this._colorData(r, c) });
+    const roomData = () => ({ ...r, blind_type: r.blind_type || "card", curtain_open: r.curtain_open || "card", window_ratio: ratioChoice(r.window_ratio) || "card",
+      window_ratio_text: ratioText(r.window_ratio), window_panes: panesText(r.window_panes), invert_top: r.invert_top !== undefined ? !!r.invert_top : invertTopDefault(c), ...this._colorData(r, c) });
     const form = this._form(roomData(), [
       { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] },
       { name: "floor", selector: { text: {} } },
       // The type of this room: the card's type unless chosen here.
       { name: "blind_type", selector: { select: { mode: "dropdown", options: [{ value: "card", label: `${t.bt_card} (${t["bt_" + cardType]})` }, ...BLIND_TYPES.map(v => ({ value: v, label: t["bt_" + v] }))] } } },
       ...(SIDEWAYS.includes(roomType) ? [{ name: "curtain_open", selector: { select: { mode: "dropdown", options: [{ value: "card", label: `${t.bt_card} (${t["co_" + curtainOpen(c, {})]})` }, ...["center", "left", "right"].map(v => ({ value: v, label: t["co_" + v] }))] } } }] : []),
+      { name: "window_ratio", selector: { select: { mode: "dropdown", options: [{ value: "card", label: `${t.bt_card} (${t["wr_" + (ratioChoice(c.window_ratio) || "tall")]})` }, ...RATIO_CHOICES.map(v => ({ value: v, label: t["wr_" + v] }))] } } },
+      ...(ratioChoice(r.window_ratio) === "custom" ? [{ name: "window_ratio_text", selector: { text: {} } }] : []),
+      ...(r.left_bottom || r.right_bottom || r.left_top || r.right_top ? [] : [{ name: "window_panes", selector: { text: {} } }]),
       { name: "bottom", selector: cover },
       // Also shown when a tilt entity is set on a type that doesn't tilt, so it can be removed.
       ...(TILTING.includes(roomType) || r.tilt ? [{ name: "tilt", selector: cover }] : []),
@@ -1516,19 +1592,22 @@ class WindowCoverCardEditor extends HTMLElement {
         { value: "both", label: t.side_both }, { value: "left", label: t.side_left }, { value: "right", label: t.side_right }] } } }] : []),
       this._colorSchema("room_colors", r),
     ], v => {
-      const keep = r.buttons, keepDoor = r.door, shape = () => `${hasBottom(r)}|${hasTopRail(r)}|${blindType(c, r)}|${!!r.tilt}`, keepShape = shape(), colors = {};
+      const keep = r.buttons, keepDoor = r.door, shape = () => `${hasBottom(r)}|${hasTopRail(r)}|${blindType(c, r)}|${!!r.tilt}|${ratioChoice(r.window_ratio) === "custom"}|${!!(r.left_bottom || r.right_bottom || r.left_top || r.right_top)}`, keepShape = shape(), colors = {};
       STYLE_KEYS.forEach(k => { if (r[k] !== undefined) colors[k] = r[k]; });
       const wasOn = this._colorData(r, c).custom_colors;
       Object.keys(r).forEach(k => delete r[k]);
       Object.assign(r, colors);
       Object.entries(v).forEach(([k, val]) => { if (k !== "invert_top" && k !== "custom_colors" && !STYLE_KEYS.includes(k) && val !== "" && val !== undefined && val !== null && val !== "card") r[k] = val; });
+      delete r.window_ratio_text;
+      if (v.window_ratio === "custom") r.window_ratio = String(v.window_ratio_text || "").trim() || "custom";
+      if (r.window_panes !== undefined) { const pv = panesValue(r.window_panes); if (pv === undefined) delete r.window_panes; else r.window_panes = pv; }
       this._saveColors(r, v, c);
       if (!!v.invert_top !== invertTopDefault(c)) r.invert_top = !!v.invert_top; // only where the room differs from the card
       if (keep !== undefined) r.buttons = keep;
       if (!r.door) delete r.door_side; // "Door is behind" only means something with a door
       if (!!v.custom_colors !== wasOn || !!r.door !== !!keepDoor || shape() !== keepShape) { this._fire(); this._render(); return; }
       form.data = roomData();
-      det.querySelector(".sn").textContent = r.name || `${t.room} ${i + 1}`;
+      det.querySelector(".room-name").textContent = r.name || `${t.room} ${i + 1}`;
       this._fire();
     });
     det.querySelector("[data-form]").appendChild(form);
