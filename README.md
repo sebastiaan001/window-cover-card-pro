@@ -427,6 +427,16 @@ The card only blocks what it sends itself. Automations and scripts still need th
 
 ## Changelog
 
+### 1.15.1
+
+Bug fixes from a full code review:
+
+- Rain, snow and hail no longer show through the fabric with the realistic frame (the default). Before, the drops were only hidden behind the fabric with the simple frame.
+- Slats that only turn get Open · Stop · Close for the tilt, also when the cover was unavailable when the dashboard loaded (for example right after a restart). Before, the card kept the up/down buttons until the page was reloaded.
+- When Home Assistant refuses a command, the card goes straight back to the real position of the blind instead of showing the asked position for 90 seconds.
+- The curtain and vertical-blind handle now also moves with the Left and Right arrow keys, and a small arrow step now moves a fully raised rail or a fully open curtain (it used to snap back).
+- Editor: deleting or moving a room keeps the right rooms opened, and the "Show header" switch is only stored when you change it.
+
 ### 1.15.0
 
 - **New name: Window Cover Card Pro** (was TDBU Blind Card Plus), now that the card does much more than TDBU blinds. The card type is `custom:window-cover-card-pro`; the old `custom:tdbu-blind-card-plus` keeps working, so you don't have to change your dashboards. The file is now `window-cover-card-pro.js` and the repository `sebastiaan001/window-cover-card-pro`.
