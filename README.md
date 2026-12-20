@@ -623,6 +623,14 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 
 ## Changelog
 
+### 2.0.3
+
+Nothing you'll notice: the card works and looks the same. Behind the scenes it is checked more thoroughly.
+
+- **Lint**: ESLint now checks the card on every pull request. On 2.0.0-beta.4 it would have caught the `floor` mix-up straight away (a key used twice in the editor's texts).
+- **Type check**: the card's comments now describe what a room, a position and a button are, and TypeScript checks the code against them, without a build step. While adding them, a few places that handed a number where text was expected now hand over text.
+- Both run in GitHub next to the tests; `npm run check` runs everything locally.
+
 ### 2.0.2
 
 - **Up and Down go all the way for a blind with one rail**: a roller blind, roller shutter, skylight, venetian blind or a bottom-up-only blind now goes to 0% and 100% with the standard buttons, instead of stopping at 1% and 99%. A blind with two rails (top-down/bottom-up) keeps 1% and 99%, so the rails never press against each other or the headrail. Your own buttons with `position` are unchanged.
@@ -843,7 +851,13 @@ First release of TDBU Blind Card Plus.
 
 ## Development
 
-The card is one file, `window-cover-card-pro.js`, with no build step. The tests live in [`tests/`](tests/README.md): checks on translations, version and README examples, functional tests that act on the card with a fake Home Assistant, and a pixel-by-pixel comparison of visual pages with the previous version. GitHub runs them on every pull request.
+The card is one file, `window-cover-card-pro.js`, with no build step: what's in the repository is what Home Assistant loads. GitHub checks every pull request in three ways:
+
+- **Lint** (`npm run lint`, ESLint): mistakes such as a key used twice in one object, or a variable that is never used or doesn't exist.
+- **Type check** (`npm run typecheck`): TypeScript reads the JSDoc types in the card's comments (`// @ts-check`, with the room, position and button types at the top of the file, and `types.d.ts` for Home Assistant's parts). It only checks; nothing is built or changed.
+- **Tests** (`npm test`) in [`tests/`](tests/README.md): checks on translations, version and README examples, functional tests that act on the card with a fake Home Assistant, and a pixel-by-pixel comparison of visual pages with the previous version.
+
+`npm install` once, then `npm run check` runs all three.
 
 ## Credits
 
