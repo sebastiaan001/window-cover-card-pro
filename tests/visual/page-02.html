@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="background:#f5f5f5;font-family:sans-serif;display:grid;grid-template-columns:repeat(3,230px);width:700px">
+<script>customElements.define("ha-card",class extends HTMLElement{constructor(){super();this.style.display="block";this.style.background="#fff";this.style.borderRadius="12px";this.style.padding="8px";this.style.margin="6px"}});
+customElements.define("ha-icon",class extends HTMLElement{});</script>
+<script src="card.js"></script>
+<script>
+const cases=[["Middag",35,"sunny"],["Zonsondergang",1,"sunny"],["Schemering",-7,"sunny"],["Nacht",-20,"clear-night"],["Middag, regen",35,"rainy"],["Zonsondergang, bewolkt",1,"cloudy"]];
+for(const [n,e,w] of cases){
+ const st=(id,p)=>({entity_id:id,state:"open",attributes:{current_position:p}});
+ const hass={language:"nl",locale:{language:"nl"},states:{"cover.b":st("cover.b",45),"cover.t":st("cover.t",100),
+  "sun.sun":{state:"x",attributes:{elevation:e}},"weather.home":{state:w,attributes:{}}},callService(){}};
+ const c=document.createElement("tdbu-blind-card-plus");
+ c.setConfig({type:"custom:tdbu-blind-card-plus",weather:"weather.home",fabric_color:"#d9d9d6",rail_color:"#151515",frame_color:"#151515",fabric_opacity:70,
+  rooms:[{name:n,bottom:"cover.b",top:"cover.t",buttons:[]}]});
+ document.body.appendChild(c);c.hass=hass;}
+</script></body></html>

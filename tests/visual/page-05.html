@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><script>customElements.define("ha-card",class extends HTMLElement{});customElements.define("ha-icon",class extends HTMLElement{});</script>
+<script src="card.js"></script><button id="out">outside</button><script>
+window.calls=[];const st=(id,p)=>({entity_id:id,state:"open",attributes:{current_position:p}});
+const hass={language:"nl",states:{"cover.b":st("cover.b",60),"cover.t":st("cover.t",100),"cover.c":st("cover.c",100)},callService:(d,s,x)=>calls.push([s,x.entity_id,x.position])};
+const c=document.createElement("tdbu-blind-card-plus");
+c.setConfig({type:"x",menu:[{name:"M",entity:"script.x"}],rooms:[{name:"A",bottom:"cover.b",top:"cover.t"},{name:"B",bottom:"cover.c"}]});
+document.body.appendChild(c);c.hass=hass;</script></body></html>

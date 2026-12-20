@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#fff;font-family:Roboto,Helvetica,Arial,sans-serif">
+<style>.row{display:flex;gap:6px;padding:10px;background:#fff}.cell{width:120px;text-align:center;font-size:13px;color:#444}</style>
+<script>customElements.define("ha-card",class extends HTMLElement{constructor(){super();this.style.display="block"}});
+customElements.define("ha-icon",class extends HTMLElement{});</script>
+<script src="card.js"></script>
+<div class="row" id="r"></div>
+<script>
+const cases=[["Day",35,"sunny"],["Sunset",1,"sunny"],["Dusk",-7,"sunny"],["Night",-20,"clear-night"],["Rain",35,"rainy"],["Cloudy sunset",1,"cloudy"]];
+for(const [n,e,w] of cases){
+ const st=(id,p)=>({entity_id:id,state:"open",attributes:{current_position:p}});
+ const hass={language:"en",locale:{language:"en"},states:{"cover.b":st("cover.b",45),"cover.t":st("cover.t",100),
+  "sun.sun":{state:"x",attributes:{elevation:e}},"weather.home":{state:w,attributes:{}}},callService(){}};
+ const d=document.createElement("div");d.className="cell";
+ const c=document.createElement("tdbu-blind-card-plus");
+ c.setConfig({type:"custom:tdbu-blind-card-plus",weather:"weather.home",fabric_color:"#d9d9d6",rail_color:"#151515",frame_color:"#151515",fabric_opacity:70,
+  rooms:[{name:n,bottom:"cover.b",top:"cover.t",buttons:[]}]});
+ d.appendChild(c);const l=document.createElement("div");l.textContent=n;d.appendChild(l);
+ document.getElementById("r").appendChild(d);c.hass=hass;}
+// show only the window picture
+setTimeout(()=>document.querySelectorAll("tdbu-blind-card-plus").forEach(c=>{
+ const s=document.createElement("style");s.textContent=".head,.msg,.label,.state{display:none!important} .window{margin:0!important;justify-content:center}";c.shadowRoot.appendChild(s);}),100);
+</script></body></html>

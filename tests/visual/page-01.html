@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="background:#f5f5f5;font-family:sans-serif;width:420px">
+<script>customElements.define("ha-card",class extends HTMLElement{constructor(){super();this.style.display="block";this.style.background="#fff";this.style.borderRadius="12px";this.style.padding="12px";this.style.margin="8px"}});
+customElements.define("ha-icon",class extends HTMLElement{});</script>
+<script src="card.js"></script>
+<div id="w"></div>
+<script>
+const st=(id,p,extra={})=>({entity_id:id,state:"open",attributes:{current_position:p,friendly_name:id,...extra}});
+const hass={language:"nl",locale:{language:"nl"},states:{
+"cover.a_b":st("cover.a_b",40),"cover.a_t":st("cover.a_t",100),
+"cover.b_b":st("cover.b_b",60),"cover.b_t":st("cover.b_t",80)},callService(){}};
+const c=document.createElement("tdbu-blind-card-plus");
+c.setConfig({type:"custom:tdbu-blind-card-plus",fabric_color:"#d9d9d6",rail_color:"#151515",fabric_opacity:70,frame_color:"#151515",rooms:[
+ {name:"Woonkamer",bottom:"cover.a_b",top:"cover.a_t"},
+ {name:"Slaapkamer",bottom:"cover.b_b",top:"cover.b_t",fabric_color:"#3b4a6b",rail_color:"#ffffff",fabric_opacity:100}]});
+document.getElementById("w").appendChild(c);c.hass=hass;
+</script></body></html>

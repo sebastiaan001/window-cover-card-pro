@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="background:#f5f5f5;font-family:sans-serif;width:720px">
+<script>customElements.define("ha-card",class extends HTMLElement{constructor(){super();this.style.display="block";this.style.background="#fff";this.style.borderRadius="12px";this.style.padding="12px";this.style.margin="6px"}});
+customElements.define("ha-icon",class extends HTMLElement{});</script>
+<script src="card.js"></script><script>
+window.calls=[];const st=(id,p,t)=>({entity_id:id,state:"open",attributes:{current_position:p,current_tilt_position:t}});
+const hass={language:"nl",states:{"cover.a":st("cover.a",0,0),"cover.b":st("cover.b",0,60),"cover.c":st("cover.c",50,100),"cover.d":st("cover.d",30,30),"sun.sun":{state:"x",attributes:{elevation:30}}},callService:(d,s,x)=>calls.push([s,x.entity_id,x.position??x.tilt_position])};
+const c=document.createElement("tdbu-blind-card-plus");
+c.setConfig({type:"x",show_header:false,blind_type:"vertical",fabric_color:"#ece9e2",rooms:[
+ {name:"Dicht, lamellen dicht",bottom:"cover.a",buttons:[]},{name:"Dicht, lamellen open",bottom:"cover.b",buttons:[]},{name:"Half open, naar links",bottom:"cover.c",curtain_open:"left",buttons:[]},{name:"Midden",bottom:"cover.d"}]});
+document.body.appendChild(c);c.hass=hass;</script></body></html>

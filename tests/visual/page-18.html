@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="width:1200px;font-family:sans-serif"><script>customElements.define("ha-card",class extends HTMLElement{});customElements.define("ha-icon",class extends HTMLElement{});</script>
+<script src="card.js"></script><script>
+const now=new Date().toISOString();const S=(id,a)=>({entity_id:id,state:"open",attributes:a,last_updated:now});
+const hass={language:"en",states:{"cover.t":S("cover.t",{current_position:85}),"cover.b":S("cover.b",{current_position:40}),"cover.c":S("cover.c",{current_position:35}),
+ "cover.v":S("cover.v",{current_position:45,current_tilt_position:60}),"cover.l":S("cover.l",{current_position:60}),"cover.r":S("cover.r",{current_position:20}),
+ "weather.h":S("weather.h",{}),"sun.sun":S("sun.sun",{elevation:30})},callService(){return Promise.resolve()}};
+hass.states["weather.h"].state="rainy";
+const c=document.createElement("window-cover-card-pro");
+c.setConfig({weather:"weather.h",rooms:[
+ {name:"Tall (default)",top:"cover.t",bottom:"cover.b"},
+ {name:"Square, 2 panes",top:"cover.t",bottom:"cover.b",window_ratio:"square",window_panes:2},
+ {name:"Landscape roller 1:2:1",bottom:"cover.b",blind_type:"roller",window_ratio:"landscape",window_panes:"1:2:1"},
+ {name:"Wide curtain, 3 windows",bottom:"cover.c",blind_type:"curtain",window_ratio:"wide",window_panes:3},
+ {name:"Own 3:2, shutter, simple",bottom:"cover.b",blind_type:"shutter",window_ratio:"3:2",window_panes:[2,1],frame_style:"simple"},
+ {name:"Vertical 5:3, 2 panes",bottom:"cover.v",blind_type:"vertical",window_ratio:"5:3",window_panes:2},
+ {name:"Split, wide",left_bottom:"cover.l",right_bottom:"cover.r",window_ratio:"wide"},
+ {name:"Very tall 1:3",bottom:"cover.b",window_ratio:"1:3"},
+]});document.body.appendChild(c);c.hass=hass;window.out={ok:1};
+</script></body></html>

@@ -31,6 +31,7 @@ A Home Assistant dashboard card for **every kind of window covering**: top-down/
 - [Coming from TDBU Blind Card Plus](#coming-from-tdbu-blind-card-plus)
 - [Troubleshooting](#troubleshooting)
 - [Changelog](#changelog)
+- [Development](#development)
 - [Credits](#credits)
 
 ## Features
@@ -697,6 +698,10 @@ First release of TDBU Blind Card Plus.
 - Dutch translation (card and editor).
 - "Moving…" is only shown while the blind has reported in the last 2 minutes. Some integrations (MotionBlinds via Matter) leave a blind on opening/closing long after it stopped.
 - New option `invert_top`, for the whole card or per room, for top rails that report `100` at the top of the window, such as MotionBlinds. Also in the visual editor.
+
+## Development
+
+The card is one file, `window-cover-card-pro.js`, with no build step. The tests live in [`tests/`](tests/README.md): checks on translations, version and README examples, functional tests that act on the card with a fake Home Assistant, and a pixel-by-pixel comparison of visual pages with the previous version. GitHub runs them on every pull request.
 
 ## Credits
 

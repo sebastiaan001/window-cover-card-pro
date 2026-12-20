@@ -1,0 +1,53 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="width:1200px">
+<script src="harness.js"></script><script src="card.js"></script>
+<script>
+// Interaction: keyboard, tapping, door blocking, buttons, gliding and refused commands.
+T.run(async () => {
+  const states = () => [S("cover.t", { current_position: 100 }), S("cover.b", { current_position: 100 }), S("cover.c", { current_position: 100 }),
+    S("cover.aw", { current_position: 60 }), S("cover.d", { current_position: 100 }), S("binary_sensor.door", {}, "on")];
+  const hass = fakeHass(states());
+  const card = mount({ rooms: [
+    { name: "TDBU", top: "cover.t", bottom: "cover.b" },
+    { name: "Curtain", bottom: "cover.c", blind_type: "curtain" },
+    { name: "Awning", bottom: "cover.aw", blind_type: "awning" },
+    { name: "Door", bottom: "cover.d", door: "binary_sensor.door" },
+  ] }, hass);
+  const rooms = [...card.shadowRoot.querySelectorAll(".room")];
+  const last = () => hass.calls[hass.calls.length - 1];
+  // Keyboard
+  key(rooms[2].querySelector("[data-grip]"), "End");
+  T.eq("awning End = fully extended", [last().entity_id, last().position], ["cover.aw", 100]);
+  key(rooms[1].querySelector("[data-grip]"), "ArrowRight");
+  T.eq("curtain ArrowRight closes a little", [last().entity_id, last().position], ["cover.c", 87]);
+  // Tapping
+  await wait(50);
+  tapAt(rooms[0].querySelector("[data-frame]"), 0.5, 0.7);
+  T.eq("tap moves the bottom rail", [last().entity_id, last().position], ["cover.b", 30]);
+  T.ok("fabric glides at travel speed", parseFloat(rooms[0].querySelector("[data-fabric]").style.transitionDuration) > 5,
+    rooms[0].querySelector("[data-fabric]").style.transitionDuration);
+  // Door: down is blocked, by key and by button
+  const n = hass.calls.length;
+  key(rooms[3].querySelector("[data-grip]"), "End");
+  T.eq("door blocks moving down by key", hass.calls.length, n);
+  rooms[3].querySelectorAll(".btn")[2].click();
+  T.eq("door blocks the Down button", hass.calls.length, n);
+  T.ok("door message shown", rooms[3].querySelector("[data-msg]").textContent.length > 0);
+  // Buttons and Stop
+  rooms[2].querySelectorAll(".btn")[2].click();
+  T.eq("Retract sends 0", [last().service, last().position], ["set_cover_position", 0]);
+  rooms[2].querySelectorAll(".btn")[1].click();
+  T.eq("Stop sends stop_cover", last().service, "stop_cover");
+  T.eq("after Stop the real position shows", rooms[2].querySelector("[data-state]").textContent, "Extended 60%");
+  // A refused command falls back to the real position
+  const bad = fakeHass(states(), { fail: true });
+  const c2 = mount({ rooms: [{ name: "x", top: "cover.t", bottom: "cover.b" }] }, bad);
+  key(c2.shadowRoot.querySelectorAll("[data-grip]")[1], "End");
+  await wait(100);
+  T.eq("refused command: back to the real position", c2.shadowRoot.querySelector("[data-state]").textContent, "Up");
+  // tap_to_move: false
+  const c3 = mount({ tap_to_move: false, rooms: [{ name: "y", bottom: "cover.b" }] }, hass);
+  const m = hass.calls.length;
+  tapAt(c3.shadowRoot.querySelector("[data-frame]"), 0.5, 0.5);
+  T.eq("tap_to_move: false ignores taps", hass.calls.length, m);
+});
+</script></body></html>

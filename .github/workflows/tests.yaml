@@ -1,0 +1,49 @@
+name: Tests
+
+# Runs the card's tests on every pull request and on pushes to main.
+# On a pull request it also renders every visual test page with the base branch's card and with the new one,
+# and lists the pages that look different (before/after/diff images are in the "test-results" artifact).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install test tools
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run tests
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ] && git show "origin/$BASE_REF:window-cover-card-pro.js" > base-card.js 2>/dev/null; then
+            node tests/run.mjs --visual base-card.js
+          else
+            node tests/run.mjs
+          fi
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          if-no-files-found: ignore

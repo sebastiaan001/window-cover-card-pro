@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><script>customElements.define("ha-card",class extends HTMLElement{});customElements.define("ha-icon",class extends HTMLElement{});</script>
+<script src="card.js"></script><script>
+const hass={language:"nl",states:{"cover.a":{entity_id:"cover.a",state:"open",attributes:{current_position:40}}},callService(){}};
+for (const t of ["window-cover-card-pro","tdbu-blind-card-plus"]){const c=document.createElement(t);c.setConfig({type:"custom:"+t,rooms:[{name:t,bottom:"cover.a"}]});document.body.appendChild(c);c.hass=hass;}
+window.res=[...document.querySelectorAll("body > *")].filter(e=>e.shadowRoot).map(e=>e.tagName+":"+e.shadowRoot.querySelectorAll(".room").length);
+window.picker=window.customCards.map(c=>c.type+" / "+c.name);
+window.ed=[customElements.get("window-cover-card-pro-editor")?1:0, customElements.get("tdbu-blind-card-plus-editor")?1:0];
+</script></body></html>
