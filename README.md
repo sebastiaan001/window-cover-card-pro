@@ -263,7 +263,21 @@ rooms:
 
 ![A wide window with a narrow pane on each side, patio doors behind one curtain, and a square window with two panes](images/shapes.png)
 
-In the editor: **Look → Window shape** and **Panes of glass**, or the same fields in a room. A room with two blinds (left and right) already has a pane per blind, so `window_panes` isn't used there.
+Windows with frosted glass at the bottom get `frosted_glass`: the height in % from the bottom, with a bar above it. A window that runs down to the floor has no sill: `sill: false`.
+
+```yaml
+type: custom:window-cover-card-pro
+window_ratio: "5:8"
+window_panes: 2
+frosted_glass: 30
+sill: false
+rooms:
+  - name: Garden doors
+    top: cover.garden_doors_top
+    bottom: cover.garden_doors_bottom
+```
+
+In the editor: **Look → Window shape**, **Panes of glass**, **Frosted glass at the bottom** and **Window sill**, or the window shape and panes in a room. A room with two blinds (left and right) already has a pane per blind, so `window_panes` isn't used there.
 
 ### The sky and the weather
 
@@ -341,6 +355,8 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `fabric_opacity` | number | `100` | How solid the fabric looks, `10` to `100`. Lower lets the window show through. Each room can set its own |
 | `frame_style` | string | `realistic` | `realistic`: frame, sash and a deep sill. `simple`: a thin frame. Each room can set its own |
 | `window_ratio` | string | `tall` | Shape of the window: `tall`, `square`, `landscape` (4:3), `wide` (2:1), or width:height such as `3:4`. Each room can set its own |
+| `frosted_glass` | number | `0` | 2.0 beta: frosted glass at the bottom of the window, in % of its height, with a bar above it. Each room can set its own |
+| `sill` | boolean | `true` | 2.0 beta: the window sill. `false` for a window down to the floor. Each room can set its own |
 | `window_panes` | number / string / list | `1` | Panes of glass behind one blind: a number of equal panes, or widths such as `"1:2:1"` or `[1, 2, 1]` (up to 6). Each room can set its own; not used for a room with two blinds |
 | `cords` | boolean | `true` for pleated | Cords with small weights next to the fabric. Each room can set its own |
 | `headrail` | boolean | `true` | A bar above the window that the blind hangs from. Each room can set its own |
@@ -374,7 +390,7 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `facing` | number / string | 2.0 beta: where the window looks out to, in degrees or `N`…`NW`. Shows when the sun shines on it |
 | `battery` | entity / list | 2.0 beta: battery sensor(s) in %, or low-battery binary sensor(s) |
 | `invert_top` | boolean | This room's own `invert_top`, when it differs from the card |
-| `blind_type`, `curtain_open`, `frame_style`, `window_ratio`, `window_panes`, `cords`, `headrail`, `pleats` | string / boolean | This room's own look. Leave them out to use the card's |
+| `blind_type`, `curtain_open`, `frame_style`, `window_ratio`, `window_panes`, `frosted_glass`, `cords`, `headrail`, `pleats`, `sill` | string / boolean | This room's own look. Leave them out to use the card's |
 | `fabric_color`, `rail_color`, `frame_color`, `glass_color`, `fabric_opacity` | colour / number | This room's own colours. Leave them out to use the card's |
 | `buttons` | list | Buttons for the room. Leave it out for the standard buttons. `[]` shows no buttons |
 
@@ -545,6 +561,13 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 - **Something else**: add `debug: true` to the card, and every command it sends is written to the browser console. Then [open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
 
 ## Changelog
+
+### 2.0.0-beta.2
+
+- **Frosted glass**: `frosted_glass` draws frosted glass at the bottom of the window, as a % of its height, with a bar (transom) above it. Drops still show on it, and the blind hangs in front of it.
+- **No sill**: `sill: false` for a window that runs down to the floor. A skylight has none by default.
+- Both in the editor under **Look**, in all 11 languages, and for the whole card or per room.
+- Tests for both.
 
 ### 2.0.0-beta.1
 
