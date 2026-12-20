@@ -324,7 +324,25 @@ Add a door or window sensor to a room with `door` (a `binary_sensor` that is `on
 - the room shows **Door open**;
 - the bottom rail can't be dragged lower, in "Both" or on the door's side (`door_side: left`, `right` or `both`). Up still works;
 - buttons that would move the blind down show a lock, and the card says why when you press them. Buttons with `position` work this out themselves; for scripts and scenes, set `door_check: true`;
-- **All down** says which rooms are skipped. Your script decides whether they really are, so add the door check to the script as well.
+- **All down** asks for a second tap first, and names the rooms with an open door. Your script then gets those covers in the variable `skip`, so it can leave them out (see below). A scene, button or automation gets no `skip`, so add the door check there yourself.
+
+A door sensor that is **unavailable**, **unknown** or missing counts as an open door: the room shows **Door sensor unreachable** and the blind won't go down until the card can see the door again.
+
+An **All down** script that leaves out the blinds in front of an open door:
+
+```yaml
+script:
+  blinds_all_down:
+    fields:
+      skip:
+        description: Covers the card asks to leave out (a door is open)
+    sequence:
+      - action: cover.close_cover
+        target:
+          entity_id: >
+            {{ ['cover.kitchen_blind', 'cover.dining_blind', 'cover.terrace_blind']
+               | reject('in', skip | default([])) | list }}
+```
 
 <p align="center"><img src="images/door.png" alt="A room with the door open: a Door open label and a lock on the Down button" width="420"></p>
 
@@ -586,9 +604,22 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 - **A MotionBlinds window shows the wrong position after a move**: the card shows what Home Assistant reports. The Motionblinds Matter bridge sometimes misses the last position of a move. "Moving…" goes away after 2 minutes, but the position stays at the bridge's last report until the next update.
 - **No tilt slider**: the cover must report `current_tilt_position`, and the type must be `venetian` or `vertical`.
 - **The door doesn't block anything**: the sensor must be `on` when the door is open.
+- **"Door sensor unreachable" and the blind won't go down**: the door sensor is unavailable or its entity ID is wrong. Check it under Settings → Entities.
 - **Something else**: add `debug: true` to the card, and every command it sends is written to the browser console. Then [open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
 
 ## Changelog
+
+### 2.0.0-beta.4
+
+Safer and lighter.
+
+- **All down with a door open**: the card asks for a second tap first ("Door open: Kitchen. Tap again…"), and a script gets the covers in front of an open door as `skip`, so it can leave them out. Before, the card said these rooms were skipped while the script lowered them anyway.
+- **A door sensor you can't see counts as open**: unavailable, unknown or missing blocks going down, with **Door sensor unreachable** in the room. Before, it counted as closed.
+- **Arrow keys**: presses on a handle add up, and the blind gets one command once you stop pressing, instead of one per press. Holding an arrow key no longer floods the motor and the bridge with commands.
+- **One shared stylesheet**: all cards on a dashboard share one parsed stylesheet, instead of each card parsing its own copy on every build.
+- **Less work on every state change**: Home Assistant updates each card on every state change in the house. The card now stops straight away unless one of its own entities changed.
+- **No rebuild when you come back**: switching dashboards and back only updates the positions, instead of building the whole card again.
+- Tests for all of the above. The cards look exactly the same.
 
 ### 2.0.0-beta.3
 
