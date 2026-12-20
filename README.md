@@ -279,6 +279,26 @@ rooms:
     bottom: cover.garden_doors_bottom
 ```
 
+### The wall around the window
+
+`wall: true` draws a piece of wall around the window, with the sides of the opening beside the frame. You see at once whether the blind hangs inside the opening or in front of it. `wall_color` gives it the colour of your own walls. `ceiling: true` lets the wall run up to the ceiling, and `floor: true` down to the floor, with a skirting board, for a window or door that goes down to the floor.
+
+```yaml
+type: custom:window-cover-card-pro
+wall: true
+wall_color: "#b7bdb2"
+ceiling: true
+floor: true
+sill: false
+mount: front
+rooms:
+  - name: Garden doors
+    top: cover.garden_doors_top
+    bottom: cover.garden_doors_bottom
+```
+
+In the editor: **Look → Wall around the window**, **Up to the ceiling** and **Down to the floor**, and the wall colour with the other colours. Without `wall_color` the wall is a light warm grey, darker on a dark theme. The theme variable `--window-cover-wall-color` sets it for every card.
+
 In the editor: **Look → Window shape**, **Panes of glass**, **Blind hangs**, **Frosted glass at the bottom**, **Ventilation grille** and **Window sill**, or the window shape and panes in a room. A room with two blinds (left and right) already has a pane per blind, so `window_panes` isn't used there.
 
 ### The sky and the weather
@@ -360,6 +380,10 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `frosted_glass` | number | `0` | 2.0 beta: frosted glass at the bottom of the window, in % of its height, with a bar above it. Each room can set its own |
 | `vent` | number / string / list / boolean | – | 2.0 beta: panes with a ventilation grille at the top, counted from the left (`2`, `"1,2"`, `[1, 2]`), or `true` for all. Each room can set its own; not used for a room with two blinds |
 | `mount` | string | `inside` | 2.0 beta: `inside` (in the window opening) or `front` (in front of the frame, as wide as the headrail, with the cords along its outer edges). Not for shutters, awnings and skylights. Each room can set its own |
+| `wall` | boolean | `false` | 2.0 beta: a piece of wall around the window, with the sides of the opening. Each room can set its own |
+| `wall_color` | colour | light warm grey | 2.0 beta: colour of the wall. Each room can set its own |
+| `ceiling` | boolean | `false` | 2.0 beta: with `wall`, the wall runs up to the ceiling |
+| `floor` | boolean | `false` | 2.0 beta: with `wall`, the wall runs down to the floor, with a skirting board |
 | `sill` | boolean | `true` | 2.0 beta: the window sill. `false` for a window down to the floor. Each room can set its own |
 | `window_panes` | number / string / list | `1` | Panes of glass behind one blind: a number of equal panes, or widths such as `"1:2:1"` or `[1, 2, 1]` (up to 6). Each room can set its own; not used for a room with two blinds |
 | `cords` | boolean | `true` for pleated | Cords with small weights next to the fabric. Each room can set its own |
@@ -395,7 +419,7 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `battery` | entity / list | 2.0 beta: battery sensor(s) in %, or low-battery binary sensor(s) |
 | `invert_top` | boolean | This room's own `invert_top`, when it differs from the card |
 | `blind_type`, `curtain_open`, `frame_style`, `window_ratio`, `window_panes`, `frosted_glass`, `cords`, `headrail`, `pleats`, `sill` | string / boolean | This room's own look. Leave them out to use the card's |
-| `fabric_color`, `rail_color`, `frame_color`, `glass_color`, `fabric_opacity` | colour / number | This room's own colours. Leave them out to use the card's |
+| `fabric_color`, `rail_color`, `frame_color`, `glass_color`, `wall_color`, `fabric_opacity` | colour / number | This room's own colours. Leave them out to use the card's |
 | `buttons` | list | Buttons for the room. Leave it out for the standard buttons. `[]` shows no buttons |
 
 Each room needs at least `bottom`, `top` or `tilt`, or a pair: `left_bottom` and `right_bottom`, or `left_top` and `right_top`.
@@ -565,6 +589,17 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 - **Something else**: add `debug: true` to the card, and every command it sends is written to the browser console. Then [open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
 
 ## Changelog
+
+### 2.0.0-beta.3
+
+- **The wall around the window**: `wall: true` draws a piece of plastered wall around the window, with the sides of the opening beside the frame (one in the light, one in the shade). Inside the opening the headrail sits between those sides; in front of the frame the blind hangs over them, with a soft shadow on the wall.
+- **Wall colour**: `wall_color`, in the editor with the other colours, or `--window-cover-wall-color` in your theme.
+- **Up to the ceiling, down to the floor**: `ceiling: true` and `floor: true` let the wall run up to a ceiling and down to a floor with a skirting board.
+- **The blind is one piece**: the fabric hangs over the whole frame, as wide as its headrail, and the black rails are exactly as wide as the fabric. Before, the fabric only covered the glass and the rails stuck out beside it. (Not for roller shutters, awnings and skylights.)
+- **Cords**: thin, light cords with small dark tensioners at the edge of the fabric. Inside the opening they hang along the edge; in front of the frame a little inwards, so you hardly see them.
+- Fix: with `mount: front` the rain drops showed on the fabric instead of hiding behind it.
+- On a narrow card (three side by side on a phone) the wall gets a narrower edge.
+- All in the editor under **Look**, in all 11 languages. Tests for the wall, ceiling, floor and wall colour.
 
 ### 2.0.0-beta.2
 

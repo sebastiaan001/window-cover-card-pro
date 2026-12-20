@@ -17,7 +17,7 @@
  * `invert_top: false` for the whole card or per room.
  */
 
-const CARD_VERSION = "2.0.0-beta.2";
+const CARD_VERSION = "2.0.0-beta.3";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
 const MOVING_MS = 120000;    // "Moving…" only while the blind has sent an update this recently
@@ -217,7 +217,7 @@ const TOP_ONLY_BUTTONS = [
   { name: "@closeBtn", icon: "mdi:arrow-collapse-up", position: { top: 0 } },
 ];
 // Look of the blind: cords with tensioners, a headrail above the window and pleats in the fabric. All on by default.
-const LOOK_KEYS = ["cords", "headrail", "pleats", "sill"];
+const LOOK_KEYS = ["cords", "headrail", "pleats", "sill", "wall", "ceiling", "floor"];
 // frame_style: "realistic" (frame, sash, glazing bead, deep sill; the default) or "simple" (a thin frame).
 const frameStyle = (card, room) => ((room.frame_style !== undefined ? room.frame_style : card.frame_style) === "simple" ? "simple" : "realistic");
 // blind_type: "pleated" (default), "roller" (plain fabric from a roller), "shutter" (a roller shutter outside the window)
@@ -313,6 +313,7 @@ const blindType = (card, room) => { const v = room.blind_type !== undefined ? ro
 const lookOn = (card, room, key) => {
   const v = room[key] !== undefined ? room[key] : card[key];
   if (v !== undefined) return v !== false;
+  if (key === "wall" || key === "ceiling" || key === "floor") return false; // the wall (up to a ceiling, down to a floor) is something you turn on
   // A skylight has no headrail and no sill; cords and pleats are for pleated blinds.
   return key === "headrail" || key === "sill" ? blindType(card, room) !== "skylight" : blindType(card, room) === "pleated";
 };
@@ -322,8 +323,8 @@ const topOnly = r => !hasBottom(r) && hasTopRail(r);
 const defaultButtons = r => topOnly(r) ? TOP_ONLY_BUTTONS : DEFAULT_BUTTONS;
 
 // Colours: the card stores "#rrggbb" (or any CSS colour typed in YAML); the editor's picker uses [r, g, b].
-const COLOR_KEYS = [["fabric_color", "--fabric"], ["rail_color", "--rail"], ["frame_color", "--frame"], ["glass_color", "--glass"]];
-const COLOR_DEFAULTS = { fabric_color: "#e3cdb4", rail_color: "#444444", frame_color: "#8a8a8a", glass_color: "#d6e9f8" };
+const COLOR_KEYS = [["fabric_color", "--fabric"], ["rail_color", "--rail"], ["frame_color", "--frame"], ["glass_color", "--glass"], ["wall_color", "--wall"]];
+const COLOR_DEFAULTS = { fabric_color: "#e3cdb4", rail_color: "#444444", frame_color: "#8a8a8a", glass_color: "#d6e9f8", wall_color: "#dedad3" };
 
 // Glass that follows the sun (sun.sun elevation in degrees), optionally greyed by the weather.
 const SKY = [[-12, [29, 39, 64]], [-6, [75, 74, 122]], [-1, [214, 128, 120]], [2, [242, 164, 119]], [6, [246, 210, 168]], [12, [214, 233, 248]]];
@@ -496,7 +497,12 @@ class WindowCoverCard extends HTMLElement {
       const k = r.cfg, panesW = r.split ? null : windowPanes(c, r.cfg), fp = frostedPct(c, r.cfg), vents = r.split ? null : ventPanes(c, r.cfg),
         frost = fp ? `<div class="frost" style="height:${fp}%"></div>` : "",
         cords = lookOn(c, k, "cords"), head = lookOn(c, k, "headrail"), simple = frameStyle(c, k) === "simple", type = blindType(c, k),
-        transom = fp ? `<div class="transom${simple ? " simple" : ""}" style="bottom:calc(${fp}% - 2px)"></div>` : "";
+        transom = fp ? `<div class="transom${simple ? " simple" : ""}" style="bottom:calc(${fp}% - 2px)"></div>` : "",
+        wall = lookOn(c, k, "wall") && type !== "skylight";
+      // A piece of wall around the window. Inside the opening the headrail sits between the reveals;
+      // in front of the frame the blind hangs on the wall, over the reveals.
+      const ceil = wall && lookOn(c, k, "ceiling"), floor = wall && lookOn(c, k, "floor");
+      const onWall = (html, fr, hd, w) => !wall ? html : `<div class="wall ${fr ? "front" : "inside"}${ceil ? " to-ceiling" : ""}${floor ? " to-floor" : ""}">${ceil ? `<div class="wall-ceiling"></div>` : ""}${floor ? `<div class="wall-floor"></div>` : ""}<div class="reveal" style="width:${w + 18}px"></div>${html}</div>`;
       const idx = tg === "all" ? r.panes.map((_, i) => i) : [+tg];
       if (r.curtain) {
         // A curtain hangs in front of the window from a rod; its panels and a handle on their inner edge.
@@ -508,25 +514,28 @@ class WindowCoverCard extends HTMLElement {
           return `<div class="curtain-box" style="${box}">${panels}</div>`;
         }).join("");
         h += `<div class="grip grip-x" data-grip="${r.id}|${tg}|b" role="slider" tabindex="0" aria-label="${esc(t.curtain)}"><b></b></div>`;
-        return `${head ? `<div class="headrail ${type}" style="width:${wd + (type === "curtain" ? 14 : 10)}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}${type === "skylight" ? " skylight" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px${ht !== 124 ? `;height:${ht}px` : ""}">${h}</div>${lookOn(c, k, "sill") ? `<div class="sill${simple ? " simple" : ""}${type === "skylight" ? " skylight" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>` : ""}`;
+        return onWall(`${head ? `<div class="headrail ${type}" style="width:${wd + (type === "curtain" ? 14 : 10)}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}${type === "skylight" ? " skylight" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px${ht !== 124 ? `;height:${ht}px` : ""}">${h}</div>${lookOn(c, k, "sill") ? `<div class="sill${simple ? " simple" : ""}${type === "skylight" ? " skylight" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>` : ""}`, false, head, wd);
       }
       const hasTop = tg === "all" ? !!(r.both.top || r.panes.some(p => p.top)) : !!r.panes[+tg].top;
       // The blind itself: its fabric and, in the Both window of two blinds, a rail per blind.
       const blind = i => `<div class="fabric ${type}${lookOn(c, k, "pleats") ? " pleats" : ""}" data-fabric="${r.id}|${tg}|${i}"></div>${tg === "all" && r.split ? `<div class="rail" data-rail="${r.id}|${i}|t"></div><div class="rail" data-rail="${r.id}|${i}|b"></div>` : ""}`;
-      const front = mountFront(c, k), n = idx.length;
+      const front = mountFront(c, k), n = idx.length, layer = front || !["shutter", "awning", "skylight"].includes(type);
       const part = j => `left:calc(${j} * (100% - ${(n - 1) * 4}px) / ${n} + ${j * 4}px);width:calc((100% - ${(n - 1) * 4}px) / ${n})`;
       // Inside the opening the blind hangs in each pane; in front of the frame it hangs over the whole frame.
-      let h = idx.map(i => `<div class="pane${type === "shutter" || type === "awning" ? " outside" : ""}">${frost}<div class="drops"></div>${glass(panesW, simple, vents)}${transom}${front ? "" : blind(i)}</div>`).join("");
-      if (front) h += `<div class="front-blind">${idx.map((i, j) => `<div class="front-part" style="${part(j)}">${blind(i)}</div>`).join("")}`;
+      let h = idx.map(i => `<div class="pane${type === "shutter" || type === "awning" ? " outside" : ""}">${frost}<div class="drops"></div>${glass(panesW, simple, vents)}${transom}${layer ? "" : blind(i)}</div>`).join("");
+      // The blind hangs as one piece over the frame, as wide as its headrail: inside the opening it covers
+      // the frame, in front of the frame it also covers the reveals and a strip of wall.
+      if (layer) h += `<div class="blind-layer ${front ? "front-blind" : "inside-blind"}">${idx.map((i, j) => `<div class="front-part" style="${part(j)}">${blind(i)}</div>`).join("")}`;
       const hasBot = tg === "all" ? !!(r.both.bottom || r.panes.some(p => p.bottom)) : !!r.panes[+tg].bottom;
       // When the top rail is at the top, the fabric also covers the top of the frame, up to the headrail.
       // (A roller shutter hangs outside, behind the frame, so it never covers the frame.)
       if (type !== "shutter") h += idx.map((i, j) => `<div class="fabric-top fabric ${type}${lookOn(c, k, "pleats") ? " pleats" : ""}" data-fabric-top="${r.id}|${tg}|${i}" hidden style="${part(j)}"></div>`).join("");
       // Cords hang from the headrail, over the top of the frame, to halfway the window.
       if (cords) h += idx.map((i, j) => `<div class="cords" style="${part(j)}"><i class="cord left"></i><i class="cord right"></i><i class="weight left"></i><i class="weight right"></i></div>`).join("");
-      if (front) h += `</div>`; // the fabric top and the cords are part of the blind in front of the frame
+      if (layer) h += `</div>`; // the fabric top and the cords are part of the blind in front of the frame
       h += (hasTop ? grip(r.id, tg, "t") : "") + (hasBot ? grip(r.id, tg, "b") : "");
-      return `${head ? `<div class="headrail ${type}" style="width:${wd + 10}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}${type === "skylight" ? " skylight" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px${ht !== 124 ? `;height:${ht}px` : ""}">${h}</div>${lookOn(c, k, "sill") ? `<div class="sill${simple ? " simple" : ""}${type === "skylight" ? " skylight" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>` : ""}`;
+      const hw = front ? wd + 20 : layer ? wd + (simple ? 4 : 8) : wd + 10; // the frame is wd wide plus its border
+      return onWall(`${head ? `<div class="headrail ${type}" style="width:${hw}px"></div>` : ""}<div class="frame${simple ? " simple" : ""}${layer ? (front ? " mount-front" : " mount-inside") : ""}${type === "skylight" ? " skylight" : ""}" data-frame="${r.id}|${tg}" style="width:${wd}px${ht !== 124 ? `;height:${ht}px` : ""}">${h}</div>${lookOn(c, k, "sill") ? `<div class="sill${simple ? " simple" : ""}${type === "skylight" ? " skylight" : ""}" style="width:${wd + (simple ? 12 : 16)}px"></div>` : ""}`, front, head, wd);
     };
     const room = r => {
       const k = r.cfg, size = windowSize(windowRatio(c, k), r.split);
@@ -749,7 +758,9 @@ class WindowCoverCard extends HTMLElement {
         const fx = root.querySelector(`[data-fabric-top="${f.dataset.fabric}"]`);
         if (fx) fx.hidden = !(x && x.t <= 0.5 && x.b > x.t);
         // Drops sit on the outside of the glass: hide them where the fabric covers the window.
-        const d = f.parentElement.querySelector(".drops");
+        // In a blind layer over the frame, part j of the layer hangs over pane j.
+        const part = f.closest(".front-part"), fr = f.closest(".frame");
+        const d = part && fr ? (fr.querySelectorAll(":scope > .pane")[[...part.parentElement.children].indexOf(part)] || fr).querySelector(".drops") : f.parentElement.querySelector(".drops");
         if (d) {
           const t0 = x ? x.t : 0, b0 = x ? x.b : 0;
           // --wcc-drops-top/--wcc-drops-bottom animate with the fabric (registered below), so the drops don't vanish before the fabric arrives.
@@ -1013,6 +1024,7 @@ WindowCoverCard.css = `
   --fabric:var(--window-cover-fabric-color,var(--tdbu-fabric-color,color-mix(in srgb,#c8935a 40%,var(--card-background-color,#fff))));--frame:var(--window-cover-frame-color,var(--tdbu-frame-color,color-mix(in srgb,var(--primary-text-color,#222) 42%,transparent)));
   --rail:var(--window-cover-rail-color,var(--tdbu-rail-color,color-mix(in srgb,var(--primary-text-color,#222) 72%,transparent)));--soft:color-mix(in srgb,var(--primary-text-color,#222) 6%,transparent);
   --warn:var(--warning-color,#ffa600);
+  --wall:var(--window-cover-wall-color,color-mix(in srgb,var(--card-background-color,#fff) 76%,#a39c90));
   /* A faint edge so dark rails and the headrail stay visible on a dark theme. */
   --edge:color-mix(in srgb,var(--primary-text-color,#222) 16%,transparent)}
 ha-card{padding:14px 16px}
@@ -1064,11 +1076,44 @@ ha-card{padding:14px 16px}
 .transom{position:absolute;left:0;right:0;height:4px;background:var(--frame);pointer-events:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 78%,#000)}
 .transom.simple{height:3px;box-shadow:none}
 /* A blind in front of the frame: as wide as the headrail, its cords along the outer edges. */
-.front-blind{position:absolute;top:0;bottom:0;left:-5px;right:-5px;pointer-events:none}
-.frame.simple .front-blind{left:-3px;right:-3px}
+.blind-layer{position:absolute;top:0;bottom:0;pointer-events:none}
+.inside-blind{left:-4px;right:-4px}.frame.simple .inside-blind{left:-2px;right:-2px}
+.front-blind{left:-10px;right:-10px}.frame.simple .front-blind{left:-12px;right:-12px}
 .front-part{position:absolute;top:0;bottom:0}
-.front-part .fabric{box-shadow:0 1px 2px rgba(0,0,0,.18)}
-.front-blind .cord.left,.front-blind .weight.left{left:0}.front-blind .cord.right,.front-blind .weight.right{right:0}
+.front-blind .front-part .fabric{box-shadow:0 1px 2px rgba(0,0,0,.18)}
+/* In front of the frame the cords hang a little inwards: you hardly see them. */
+.front-blind .cord{opacity:.35}
+.front-blind .cord.left,.front-blind .weight.left{left:4px}.front-blind .cord.right,.front-blind .weight.right{right:4px}
+/* The rails are exactly as wide as the fabric. */
+.frame.mount-inside .grip{left:-4px;right:-4px}.frame.simple.mount-inside .grip{left:-2px;right:-2px}
+.frame.mount-front .grip{left:-10px;right:-10px}.frame.simple.mount-front .grip{left:-12px;right:-12px}
+/* A piece of wall around the window: plaster lit by the window, fading into the card at its edges,
+   with the reveals (the sides of the opening) beside the frame: one in the light, one in the shade. */
+.wall{position:relative;display:flex;flex-direction:column;align-items:center;--wt:16px;--wb:16px;--wf:7px;--wft:var(--wf);--wfb:var(--wf);padding:var(--wt) 22px var(--wb);max-width:100%;box-sizing:border-box;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--wall) 94%,#000),transparent 35%,transparent 65%,color-mix(in srgb,var(--wall) 95%,#000)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)'/%3E%3C/svg%3E"),var(--wall);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--wf),#000 calc(100% - var(--wf)),transparent),linear-gradient(transparent,#000 var(--wft),#000 calc(100% - var(--wfb)),transparent);
+  -webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 var(--wf),#000 calc(100% - var(--wf)),transparent),linear-gradient(transparent,#000 var(--wft),#000 calc(100% - var(--wfb)),transparent);mask-composite:intersect}
+.wall .reveal{position:absolute;top:var(--wt);bottom:var(--wb);pointer-events:none;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--wall) 72%,#000),color-mix(in srgb,var(--wall) 84%,#000) 49.9%,color-mix(in srgb,var(--wall) 94%,#fff) 50%,color-mix(in srgb,var(--wall) 97%,#000));
+  box-shadow:-1px 0 0 color-mix(in srgb,var(--wall) 70%,#fff),1px 0 0 color-mix(in srgb,var(--wall) 70%,#fff)}
+.wall.inside .reveal{box-shadow:-1px 0 0 color-mix(in srgb,var(--wall) 70%,#fff),1px 0 0 color-mix(in srgb,var(--wall) 70%,#fff),inset 0 5px 4px -3px rgba(0,0,0,.28),0 -1px 0 color-mix(in srgb,var(--wall) 70%,#fff)}
+.wall:has(.sill) .reveal{bottom:calc(var(--wb) + 6px)}
+.wall .sill{position:relative;box-shadow:0 2px 0 color-mix(in srgb,var(--frame) 72%,#000),0 4px 5px rgba(0,0,0,.22)}
+.wall.front .reveal{top:calc(var(--wt) + 6px)}
+@container (max-width:200px){.wall{--wt:9px;--wb:9px;--wf:2px;padding:var(--wt) 8px var(--wb);border-radius:3px}}
+/* The wall up to a ceiling (with a shadow in the corner) and down to a floor with a skirting board. */
+.wall.to-ceiling{--wt:15px;--wft:0px}
+.wall.to-floor{--wb:10px;--wfb:0px}
+.wall-ceiling{position:absolute;left:0;right:0;top:0;height:8px;pointer-events:none;
+  background:linear-gradient(color-mix(in srgb,var(--wall) 22%,#fff),color-mix(in srgb,var(--wall) 32%,#fff));
+  box-shadow:0 1px 0 color-mix(in srgb,var(--wall) 80%,#000),0 3px 4px -1px rgba(0,0,0,.12)}
+.wall-floor{position:absolute;left:0;right:0;bottom:0;height:10px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,transparent 0 13px,rgba(0,0,0,.08) 13px 14px),linear-gradient(#c7a37a,#b48d62)}
+.wall-floor::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:6px;
+  background:linear-gradient(#f5f4f1,#e9e7e2);box-shadow:inset 0 1px 0 #fff,0 -1px 0 color-mix(in srgb,var(--wall) 78%,#000)}
+.wall.front .headrail{box-shadow:0 0 0 1px var(--edge),0 3px 4px rgba(0,0,0,.25)}
+.wall .front-blind .front-part .fabric{box-shadow:0 2px 5px rgba(0,0,0,.28)}
 /* A ventilation grille in the frame above a pane: the glass starts below it. */
 .vent{position:absolute;top:3px;height:max(8px,10%);pointer-events:none;background:var(--frame);
   box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--frame) 72%,#000)}
@@ -1124,10 +1169,10 @@ ha-card{padding:14px 16px}
 .tilt span{min-width:34px;text-align:right}
 /* The cords are fixed: they hang from the headrail to halfway the window, with a weight at the end. */
 .cords{position:absolute;top:calc(-1 * var(--frame-top,4px));height:calc(50% + var(--frame-top,4px));pointer-events:none}
-.cord{position:absolute;top:0;bottom:4px;width:1px;background:var(--rail);opacity:.55}
-.cord.left{left:3px}.cord.right{right:3px}
-.weight{position:absolute;bottom:-4px;width:3px;height:8px;margin-left:-1px;border-radius:2px;background:var(--rail)}
-.weight.left{left:3px}.weight.right{right:3px;margin-right:-1px}
+.cord{position:absolute;top:0;bottom:4px;width:1px;background:color-mix(in srgb,var(--fabric) 55%,#fff);opacity:.8;box-shadow:0 0 0 .5px color-mix(in srgb,var(--rail) 18%,transparent)}
+.cord.left{left:1px}.cord.right{right:1px}
+.weight{position:absolute;bottom:-4px;width:3px;height:6px;margin-left:-1px;border-radius:1px;background:var(--rail)}
+.weight.left{left:1px}.weight.right{right:1px;margin-right:-1px}
 .dragging .fabric{transition:none}
 .fabric-top{top:calc(-1 * var(--frame-top,4px));height:var(--frame-top,4px);transition:none}
 .fabric-top[hidden]{display:none}
@@ -1168,7 +1213,7 @@ const EDITOR_STRINGS = {
   en: {
     mount: "Blind hangs", mount_inside: "Inside the window opening", mount_front: "In front of the frame (wider than the window)",
     vent: "Ventilation grille (panes)", vent_help: "Panes with a grille at the top, counted from the left, such as 2 or 1,2. Empty = none",
-    sill: "Window sill", frosted_glass: "Frosted glass at the bottom (%)", frosted_glass_help: "Height of frosted glass from the bottom, with a bar above it. 0 = none",
+    sill: "Window sill", wall: "Wall around the window", ceiling: "Up to the ceiling", floor: "Down to the floor", frosted_glass: "Frosted glass at the bottom (%)", frosted_glass_help: "Height of frosted glass from the bottom, with a bar above it. 0 = none",
     bt_skylight: "Skylight / roof window", bt_awning: "Awning", battery: "Battery sensor (optional)", battery_help: "Shows a warning when the battery is low. A sensor in % or a low-battery binary sensor", facing: "Window faces (°, optional)", facing_help: "0 = north, 90 = east, 180 = south, 270 = west. Shows when the sun shines on the window", tap_to_move: "Tap the window to move", tap_to_move_help: "Tap anywhere in the window and the nearest rail moves there", travel_time: "Travel time (seconds)", travel_time_help: "How long a full move takes; the fabric slides along at that speed. 0 = straight away", battery_low: "Battery warning below (%)", battery_low_help: "For battery sensors in %",
     window_ratio: "Window shape", wr_tall: "Tall (standard)", wr_square: "Square", wr_landscape: "Landscape (4:3)", wr_wide: "Wide (2:1)", wr_custom: "Own ratio", window_ratio_text: "Own ratio (width:height)", window_ratio_text_help: "For example 3:4 or 16:9", window_panes: "Panes of glass", window_panes_help: "2 or 3 for equal panes, or widths such as 1:2:1. Empty = one pane. Not used with two blinds in one window",
     bt_card: "Same as the card",
@@ -1181,7 +1226,7 @@ const EDITOR_STRINGS = {
     bottom_help: "Leave empty for a top-down blind that only has a top rail",
     sky: "Sky and weather",
     rain_drops: "Drops on the glass", rain_drops_help: "Raindrops when it rains, snowflakes when it snows, hailstones with hail",
-    sun_glass: "Glass follows the sun", sun_glass_help: "The window shows the sky: light blue by day, orange at sunrise and sunset, dark blue at night. Off = the glass colour below", weather: "Weather (optional)", weather_help: "Clouds, rain and fog make the glass greyer, and rain, snow and hail show on the glass", glass_color: "Glass",
+    sun_glass: "Glass follows the sun", sun_glass_help: "The window shows the sky: light blue by day, orange at sunrise and sunset, dark blue at night. Off = the glass colour below", weather: "Weather (optional)", weather_help: "Clouds, rain and fog make the glass greyer, and rain, snow and hail show on the glass", glass_color: "Glass", wall_color: "Wall",
     fabric_opacity: "Fabric opacity", fabric_opacity_help: "100% = blackout. Lower lets the window show through, like a light-filtering fabric",
     colors: "Colours", room_colors: "Own colours for this room", custom_colors: "Use own colours", custom_colors_help: "Pick colours that look like your own blinds. Off = the theme colours",
     fabric_color: "Fabric", rail_color: "Rails", frame_color: "Frame",
@@ -1208,7 +1253,7 @@ const EDITOR_STRINGS = {
   da: {
     mount: "Gardinet hænger", mount_inside: "Inde i vindueshullet", mount_front: "Foran karmen (bredere end vinduet)",
     vent: "Ventilationsrist (ruder)", vent_help: "Ruder med en rist foroven, talt fra venstre, fx 2 eller 1,2. Tom = ingen",
-    sill: "Vindueskarm", frosted_glass: "Matteret glas forneden (%)", frosted_glass_help: "Højden af matteret glas målt fra bunden, med en tværpost ovenover. 0 = intet",
+    sill: "Vindueskarm", wall: "Væg rundt om vinduet", ceiling: "Op til loftet", floor: "Ned til gulvet", frosted_glass: "Matteret glas forneden (%)", frosted_glass_help: "Højden af matteret glas målt fra bunden, med en tværpost ovenover. 0 = intet",
     bt_skylight: "Ovenlysvindue", bt_awning: "Markise", battery: "Batterisensor (valgfri)", battery_help: "Viser en advarsel, når batteriet er lavt. En sensor i % eller en binær sensor for lavt batteri", facing: "Vinduet vender mod (°, valgfri)", facing_help: "0 = nord, 90 = øst, 180 = syd, 270 = vest. Viser, når solen skinner på vinduet", tap_to_move: "Tryk på vinduet for at flytte", tap_to_move_help: "Tryk et vilkårligt sted i vinduet, og den nærmeste skinne flytter sig dertil", travel_time: "Køretid (sekunder)", travel_time_help: "Hvor lang tid en hel bevægelse tager; stoffet glider med i det tempo. 0 = med det samme", battery_low: "Batteriadvarsel under (%)", battery_low_help: "For batterisensorer i %",
     window_ratio: "Vinduets form", wr_tall: "Højt (standard)", wr_square: "Kvadratisk", wr_landscape: "Bredformat (4:3)", wr_wide: "Bredt (2:1)", wr_custom: "Eget forhold", window_ratio_text: "Eget forhold (bredde:højde)", window_ratio_text_help: "For eksempel 3:4 eller 16:9", window_panes: "Ruder", window_panes_help: "2 eller 3 for lige brede ruder, eller bredder som 1:2:1. Tom = én rude. Bruges ikke med to gardiner i ét vindue",
     bt_card: "Samme som kortet",
@@ -1221,7 +1266,7 @@ const EDITOR_STRINGS = {
     bottom_help: "Lad den være tom for et gardin, der kun har en øvre skinne",
     sky: "Himmel og vejr",
     rain_drops: "Dråber på glasset", rain_drops_help: "Regndråber når det regner, snefnug når det sner, haglkorn ved hagl",
-    sun_glass: "Glasset følger solen", sun_glass_help: "Vinduet viser himlen: lyseblå om dagen, orange ved solopgang og solnedgang, mørkeblå om natten. Fra = glasfarven nedenfor", weather: "Vejr (valgfrit)", weather_help: "Skyer, regn og tåge gør glasset grårere, og regn, sne og hagl ses på glasset", glass_color: "Glas",
+    sun_glass: "Glasset følger solen", sun_glass_help: "Vinduet viser himlen: lyseblå om dagen, orange ved solopgang og solnedgang, mørkeblå om natten. Fra = glasfarven nedenfor", weather: "Vejr (valgfrit)", weather_help: "Skyer, regn og tåge gør glasset grårere, og regn, sne og hagl ses på glasset", glass_color: "Glas", wall_color: "Væg",
     fabric_opacity: "Stoffets tæthed", fabric_opacity_help: "100 % = mørklægning. Lavere lader vinduet skinne igennem, som et lysgennemtrængeligt stof",
     colors: "Farver", room_colors: "Egne farver for dette rum", custom_colors: "Brug egne farver", custom_colors_help: "Vælg farver, der ligner dine egne gardiner. Fra = temaets farver",
     fabric_color: "Stof", rail_color: "Skinner", frame_color: "Ramme",
@@ -1248,7 +1293,7 @@ const EDITOR_STRINGS = {
   nl: {
     mount: "Raambekleding hangt", mount_inside: "In de dag (in het kozijn)", mount_front: "Op de dag (vóór het kozijn, breder dan het raam)",
     vent: "Ventilatierooster (ruiten)", vent_help: "Ruiten met een rooster bovenin, geteld vanaf links, bijvoorbeeld 2 of 1,2. Leeg = geen",
-    sill: "Vensterbank", frosted_glass: "Melkglas onderin (%)", frosted_glass_help: "Hoogte van het melkglas vanaf de onderkant, met een tussenregel erboven. 0 = geen",
+    sill: "Vensterbank", wall: "Muur rond het raam", ceiling: "Tot aan het plafond", floor: "Tot op de vloer", frosted_glass: "Melkglas onderin (%)", frosted_glass_help: "Hoogte van het melkglas vanaf de onderkant, met een tussenregel erboven. 0 = geen",
     bt_skylight: "Dakraam", bt_awning: "Zonnescherm", battery: "Batterijsensor (optioneel)", battery_help: "Toont een waarschuwing als de batterij bijna leeg is. Een sensor in % of een binaire sensor voor een lege batterij", facing: "Raam ligt op (°, optioneel)", facing_help: "0 = noord, 90 = oost, 180 = zuid, 270 = west. Laat zien wanneer de zon op het raam staat", tap_to_move: "Tik op het raam om te verplaatsen", tap_to_move_help: "Tik ergens in het raam en de dichtstbijzijnde rail gaat daarheen", travel_time: "Looptijd (seconden)", travel_time_help: "Hoe lang een volledige beweging duurt; de stof schuift met die snelheid mee. 0 = meteen", battery_low: "Batterijwaarschuwing onder (%)", battery_low_help: "Voor batterijsensoren in %",
     window_ratio: "Vorm van het raam", wr_tall: "Staand (standaard)", wr_square: "Vierkant", wr_landscape: "Liggend (4:3)", wr_wide: "Breed (2:1)", wr_custom: "Eigen verhouding", window_ratio_text: "Eigen verhouding (breedte:hoogte)", window_ratio_text_help: "Bijvoorbeeld 3:4 of 16:9", window_panes: "Ruiten", window_panes_help: "2 of 3 voor even brede ruiten, of breedtes zoals 1:2:1. Leeg = één ruit. Niet bij twee jaloezieën in één raam",
     bt_card: "Zoals de kaart",
@@ -1261,7 +1306,7 @@ const EDITOR_STRINGS = {
     bottom_help: "Laat leeg voor raambekleding met alleen een bovenlat (top-down)",
     sky: "Lucht en weer",
     rain_drops: "Druppels op het glas", rain_drops_help: "Regendruppels bij regen, sneeuwvlokjes bij sneeuw, hagelkorrels bij hagel",
-    sun_glass: "Glas volgt de zon", sun_glass_help: "Het raam toont de lucht: lichtblauw overdag, oranje bij zonsopkomst en zonsondergang, donkerblauw in de nacht. Uit = de glaskleur hieronder", weather: "Weer (optioneel)", weather_help: "Bewolking, regen en mist maken het glas grijzer, en regen, sneeuw en hagel zie je op het glas", glass_color: "Glas",
+    sun_glass: "Glas volgt de zon", sun_glass_help: "Het raam toont de lucht: lichtblauw overdag, oranje bij zonsopkomst en zonsondergang, donkerblauw in de nacht. Uit = de glaskleur hieronder", weather: "Weer (optioneel)", weather_help: "Bewolking, regen en mist maken het glas grijzer, en regen, sneeuw en hagel zie je op het glas", glass_color: "Glas", wall_color: "Muur",
     fabric_opacity: "Dekking van de stof", fabric_opacity_help: "100% = verduisterend. Lager laat het raam doorschemeren, zoals een lichtdoorlatende stof",
     colors: "Kleuren", room_colors: "Eigen kleuren voor deze kamer", custom_colors: "Eigen kleuren gebruiken", custom_colors_help: "Kies kleuren die op je eigen gordijnen lijken. Uit = de kleuren van je thema",
     fabric_color: "Stof", rail_color: "Rails", frame_color: "Kozijn",
@@ -1288,7 +1333,7 @@ const EDITOR_STRINGS = {
   de: {
     mount: "Montage", mount_inside: "In der Fensterlaibung", mount_front: "Vor dem Rahmen (breiter als das Fenster)",
     vent: "Lüftungsgitter (Scheiben)", vent_help: "Scheiben mit einem Gitter oben, von links gezählt, z. B. 2 oder 1,2. Leer = keins",
-    sill: "Fensterbank", frosted_glass: "Milchglas unten (%)", frosted_glass_help: "Höhe des Milchglases von unten, mit einem Kämpfer darüber. 0 = keins",
+    sill: "Fensterbank", wall: "Wand um das Fenster", ceiling: "Bis zur Decke", floor: "Bis zum Boden", frosted_glass: "Milchglas unten (%)", frosted_glass_help: "Höhe des Milchglases von unten, mit einem Kämpfer darüber. 0 = keins",
     bt_skylight: "Dachfenster", bt_awning: "Markise", battery: "Batteriesensor (optional)", battery_help: "Zeigt eine Warnung bei schwacher Batterie. Ein Sensor in % oder ein binärer Sensor für schwache Batterie", facing: "Fenster zeigt nach (°, optional)", facing_help: "0 = Norden, 90 = Osten, 180 = Süden, 270 = Westen. Zeigt, wann die Sonne auf das Fenster scheint", tap_to_move: "Tippen zum Bewegen", tap_to_move_help: "Irgendwo ins Fenster tippen, und die nächste Schiene fährt dorthin", travel_time: "Fahrzeit (Sekunden)", travel_time_help: "Wie lange eine volle Fahrt dauert; der Stoff gleitet in diesem Tempo mit. 0 = sofort", battery_low: "Batteriewarnung unter (%)", battery_low_help: "Für Batteriesensoren in %",
     window_ratio: "Fensterform", wr_tall: "Hoch (Standard)", wr_square: "Quadratisch", wr_landscape: "Quer (4:3)", wr_wide: "Breit (2:1)", wr_custom: "Eigenes Verhältnis", window_ratio_text: "Eigenes Verhältnis (Breite:Höhe)", window_ratio_text_help: "Zum Beispiel 3:4 oder 16:9", window_panes: "Scheiben", window_panes_help: "2 oder 3 für gleich breite Scheiben, oder Breiten wie 1:2:1. Leer = eine Scheibe. Nicht bei zwei Rollos in einem Fenster",
     bt_card: "Wie die Karte",
@@ -1301,7 +1346,7 @@ const EDITOR_STRINGS = {
     bottom_help: "Leer lassen für ein Plissee, das nur eine obere Schiene hat",
     sky: "Himmel und Wetter",
     rain_drops: "Tropfen auf dem Glas", rain_drops_help: "Regentropfen bei Regen, Schneeflocken bei Schnee, Hagelkörner bei Hagel",
-    sun_glass: "Glas folgt der Sonne", sun_glass_help: "Das Fenster zeigt den Himmel: hellblau am Tag, orange bei Sonnenauf- und -untergang, dunkelblau in der Nacht. Aus = die Glasfarbe unten", weather: "Wetter (optional)", weather_help: "Wolken, Regen und Nebel machen das Glas grauer, und Regen, Schnee und Hagel sieht man auf dem Glas", glass_color: "Glas",
+    sun_glass: "Glas folgt der Sonne", sun_glass_help: "Das Fenster zeigt den Himmel: hellblau am Tag, orange bei Sonnenauf- und -untergang, dunkelblau in der Nacht. Aus = die Glasfarbe unten", weather: "Wetter (optional)", weather_help: "Wolken, Regen und Nebel machen das Glas grauer, und Regen, Schnee und Hagel sieht man auf dem Glas", glass_color: "Glas", wall_color: "Wand",
     fabric_opacity: "Deckkraft des Stoffs", fabric_opacity_help: "100 % = verdunkelnd. Weniger lässt das Fenster durchscheinen, wie ein lichtdurchlässiger Stoff",
     colors: "Farben", room_colors: "Eigene Farben für diesen Raum", custom_colors: "Eigene Farben verwenden", custom_colors_help: "Wähle Farben, die deinen Plissees ähneln. Aus = die Farben des Themes",
     fabric_color: "Stoff", rail_color: "Schienen", frame_color: "Rahmen",
@@ -1328,7 +1373,7 @@ const EDITOR_STRINGS = {
   fr: {
     mount: "Pose du store", mount_inside: "Dans l'embrasure", mount_front: "Devant le cadre (plus large que la fenêtre)",
     vent: "Grille d'aération (vitres)", vent_help: "Vitres avec une grille en haut, comptées depuis la gauche, par exemple 2 ou 1,2. Vide = aucune",
-    sill: "Appui de fenêtre", frosted_glass: "Verre dépoli en bas (%)", frosted_glass_help: "Hauteur du verre dépoli depuis le bas, avec une traverse au-dessus. 0 = aucun",
+    sill: "Appui de fenêtre", wall: "Mur autour de la fenêtre", ceiling: "Jusqu’au plafond", floor: "Jusqu’au sol", frosted_glass: "Verre dépoli en bas (%)", frosted_glass_help: "Hauteur du verre dépoli depuis le bas, avec une traverse au-dessus. 0 = aucun",
     bt_skylight: "Fenêtre de toit", bt_awning: "Store banne", battery: "Capteur de batterie (facultatif)", battery_help: "Affiche un avertissement quand la batterie est faible. Un capteur en % ou un capteur binaire de batterie faible", facing: "Orientation de la fenêtre (°, facultatif)", facing_help: "0 = nord, 90 = est, 180 = sud, 270 = ouest. Indique quand le soleil donne sur la fenêtre", tap_to_move: "Toucher la fenêtre pour déplacer", tap_to_move_help: "Touchez n'importe où dans la fenêtre et le rail le plus proche s'y déplace", travel_time: "Durée de course (secondes)", travel_time_help: "Durée d'un mouvement complet ; le tissu glisse à cette vitesse. 0 = immédiatement", battery_low: "Alerte batterie sous (%)", battery_low_help: "Pour les capteurs de batterie en %",
     window_ratio: "Forme de la fenêtre", wr_tall: "Haute (standard)", wr_square: "Carrée", wr_landscape: "Paysage (4:3)", wr_wide: "Large (2:1)", wr_custom: "Proportion personnalisée", window_ratio_text: "Proportion personnalisée (largeur:hauteur)", window_ratio_text_help: "Par exemple 3:4 ou 16:9", window_panes: "Vitres", window_panes_help: "2 ou 3 pour des vitres de même largeur, ou des largeurs comme 1:2:1. Vide = une vitre. Pas utilisé avec deux stores dans une fenêtre",
     bt_card: "Comme la carte",
@@ -1341,7 +1386,7 @@ const EDITOR_STRINGS = {
     bottom_help: "Laisser vide pour un store qui n’a qu’un rail du haut",
     sky: "Ciel et météo",
     rain_drops: "Gouttes sur le verre", rain_drops_help: "Gouttes de pluie quand il pleut, flocons quand il neige, grêlons avec la grêle",
-    sun_glass: "Le verre suit le soleil", sun_glass_help: "La fenêtre montre le ciel : bleu clair le jour, orange au lever et au coucher du soleil, bleu nuit la nuit. Désactivé = la couleur du verre ci-dessous", weather: "Météo (facultatif)", weather_help: "Nuages, pluie et brouillard grisent le verre, et la pluie, la neige et la grêle se voient sur le verre", glass_color: "Verre",
+    sun_glass: "Le verre suit le soleil", sun_glass_help: "La fenêtre montre le ciel : bleu clair le jour, orange au lever et au coucher du soleil, bleu nuit la nuit. Désactivé = la couleur du verre ci-dessous", weather: "Météo (facultatif)", weather_help: "Nuages, pluie et brouillard grisent le verre, et la pluie, la neige et la grêle se voient sur le verre", glass_color: "Verre", wall_color: "Mur",
     fabric_opacity: "Opacité du tissu", fabric_opacity_help: "100 % = occultant. Moins laisse voir la fenêtre, comme un tissu tamisant",
     colors: "Couleurs", room_colors: "Couleurs propres à cette pièce", custom_colors: "Utiliser mes couleurs", custom_colors_help: "Choisissez des couleurs proches de vos stores. Désactivé = couleurs du thème",
     fabric_color: "Tissu", rail_color: "Rails", frame_color: "Cadre",
@@ -1368,7 +1413,7 @@ const EDITOR_STRINGS = {
   es: {
     mount: "Montaje", mount_inside: "Dentro del hueco", mount_front: "Delante del marco (más ancha que la ventana)",
     vent: "Rejilla de ventilación (cristales)", vent_help: "Cristales con una rejilla arriba, contados desde la izquierda, por ejemplo 2 o 1,2. Vacío = ninguna",
-    sill: "Alféizar", frosted_glass: "Vidrio esmerilado abajo (%)", frosted_glass_help: "Altura del vidrio esmerilado desde abajo, con un travesaño encima. 0 = ninguno",
+    sill: "Alféizar", wall: "Pared alrededor de la ventana", ceiling: "Hasta el techo", floor: "Hasta el suelo", frosted_glass: "Vidrio esmerilado abajo (%)", frosted_glass_help: "Altura del vidrio esmerilado desde abajo, con un travesaño encima. 0 = ninguno",
     bt_skylight: "Ventana de techo", bt_awning: "Toldo", battery: "Sensor de batería (opcional)", battery_help: "Muestra un aviso cuando la batería está baja. Un sensor en % o un sensor binario de batería baja", facing: "La ventana mira hacia (°, opcional)", facing_help: "0 = norte, 90 = este, 180 = sur, 270 = oeste. Muestra cuándo el sol da en la ventana", tap_to_move: "Tocar la ventana para mover", tap_to_move_help: "Toca cualquier punto de la ventana y el riel más cercano se mueve allí", travel_time: "Tiempo de recorrido (segundos)", travel_time_help: "Cuánto dura un recorrido completo; la tela se desliza a esa velocidad. 0 = al instante", battery_low: "Aviso de batería por debajo de (%)", battery_low_help: "Para sensores de batería en %",
     window_ratio: "Forma de la ventana", wr_tall: "Alta (estándar)", wr_square: "Cuadrada", wr_landscape: "Apaisada (4:3)", wr_wide: "Ancha (2:1)", wr_custom: "Proporción propia", window_ratio_text: "Proporción propia (ancho:alto)", window_ratio_text_help: "Por ejemplo 3:4 o 16:9", window_panes: "Cristales", window_panes_help: "2 o 3 para cristales del mismo ancho, o anchos como 1:2:1. Vacío = un cristal. No se usa con dos persianas en una ventana",
     bt_card: "Igual que la tarjeta",
@@ -1381,7 +1426,7 @@ const EDITOR_STRINGS = {
     bottom_help: "Déjalo vacío para un estor que solo tiene riel superior",
     sky: "Cielo y tiempo",
     rain_drops: "Gotas en el cristal", rain_drops_help: "Gotas cuando llueve, copos cuando nieva, granizo cuando graniza",
-    sun_glass: "El cristal sigue al sol", sun_glass_help: "La ventana muestra el cielo: azul claro de día, naranja al amanecer y al atardecer, azul oscuro de noche. Desactivado = el color del cristal de abajo", weather: "Tiempo (opcional)", weather_help: "Nubes, lluvia y niebla vuelven el cristal más gris, y la lluvia, la nieve y el granizo se ven en el cristal", glass_color: "Cristal",
+    sun_glass: "El cristal sigue al sol", sun_glass_help: "La ventana muestra el cielo: azul claro de día, naranja al amanecer y al atardecer, azul oscuro de noche. Desactivado = el color del cristal de abajo", weather: "Tiempo (opcional)", weather_help: "Nubes, lluvia y niebla vuelven el cristal más gris, y la lluvia, la nieve y el granizo se ven en el cristal", glass_color: "Cristal", wall_color: "Pared",
     fabric_opacity: "Opacidad de la tela", fabric_opacity_help: "100 % = opaco. Menos deja ver la ventana, como una tela traslúcida",
     colors: "Colores", room_colors: "Colores propios para esta habitación", custom_colors: "Usar colores propios", custom_colors_help: "Elige colores parecidos a tus estores. Desactivado = colores del tema",
     fabric_color: "Tela", rail_color: "Rieles", frame_color: "Marco",
@@ -1408,7 +1453,7 @@ const EDITOR_STRINGS = {
   it: {
     mount: "Montaggio", mount_inside: "Nel vano finestra", mount_front: "Davanti al telaio (più larga della finestra)",
     vent: "Griglia di aerazione (vetri)", vent_help: "Vetri con una griglia in alto, contati da sinistra, per esempio 2 o 1,2. Vuoto = nessuna",
-    sill: "Davanzale", frosted_glass: "Vetro satinato in basso (%)", frosted_glass_help: "Altezza del vetro satinato dal basso, con una traversa sopra. 0 = nessuno",
+    sill: "Davanzale", wall: "Parete intorno alla finestra", ceiling: "Fino al soffitto", floor: "Fino al pavimento", frosted_glass: "Vetro satinato in basso (%)", frosted_glass_help: "Altezza del vetro satinato dal basso, con una traversa sopra. 0 = nessuno",
     bt_skylight: "Finestra da tetto", bt_awning: "Tenda da sole", battery: "Sensore batteria (facoltativo)", battery_help: "Mostra un avviso quando la batteria è scarica. Un sensore in % o un sensore binario di batteria scarica", facing: "Esposizione della finestra (°, facoltativo)", facing_help: "0 = nord, 90 = est, 180 = sud, 270 = ovest. Mostra quando il sole batte sulla finestra", tap_to_move: "Tocca la finestra per spostare", tap_to_move_help: "Tocca un punto qualsiasi della finestra e la barra più vicina si sposta lì", travel_time: "Tempo di corsa (secondi)", travel_time_help: "Quanto dura un movimento completo; il tessuto scorre a quella velocità. 0 = subito", battery_low: "Avviso batteria sotto (%)", battery_low_help: "Per sensori batteria in %",
     window_ratio: "Forma della finestra", wr_tall: "Alta (standard)", wr_square: "Quadrata", wr_landscape: "Orizzontale (4:3)", wr_wide: "Larga (2:1)", wr_custom: "Proporzione propria", window_ratio_text: "Proporzione propria (larghezza:altezza)", window_ratio_text_help: "Per esempio 3:4 o 16:9", window_panes: "Vetri", window_panes_help: "2 o 3 per vetri della stessa larghezza, o larghezze come 1:2:1. Vuoto = un vetro. Non usato con due tende in una finestra",
     bt_card: "Come la scheda",
@@ -1421,7 +1466,7 @@ const EDITOR_STRINGS = {
     bottom_help: "Lascia vuoto per una tenda con solo il binario superiore",
     sky: "Cielo e meteo",
     rain_drops: "Gocce sul vetro", rain_drops_help: "Gocce quando piove, fiocchi quando nevica, chicchi quando grandina",
-    sun_glass: "Il vetro segue il sole", sun_glass_help: "La finestra mostra il cielo: azzurro di giorno, arancione all’alba e al tramonto, blu scuro di notte. Spento = il colore del vetro qui sotto", weather: "Meteo (facoltativo)", weather_help: "Nuvole, pioggia e nebbia rendono il vetro più grigio, e pioggia, neve e grandine si vedono sul vetro", glass_color: "Vetro",
+    sun_glass: "Il vetro segue il sole", sun_glass_help: "La finestra mostra il cielo: azzurro di giorno, arancione all’alba e al tramonto, blu scuro di notte. Spento = il colore del vetro qui sotto", weather: "Meteo (facoltativo)", weather_help: "Nuvole, pioggia e nebbia rendono il vetro più grigio, e pioggia, neve e grandine si vedono sul vetro", glass_color: "Vetro", wall_color: "Parete",
     fabric_opacity: "Opacità del tessuto", fabric_opacity_help: "100% = oscurante. Meno lascia intravedere la finestra, come un tessuto filtrante",
     colors: "Colori", room_colors: "Colori propri per questa stanza", custom_colors: "Usa colori propri", custom_colors_help: "Scegli colori simili alle tue tende. Spento = colori del tema",
     fabric_color: "Tessuto", rail_color: "Binari", frame_color: "Telaio",
@@ -1448,7 +1493,7 @@ const EDITOR_STRINGS = {
   pl: {
     mount: "Montaż", mount_inside: "We wnęce okna", mount_front: "Przed ramą (szersza niż okno)",
     vent: "Kratka wentylacyjna (szyby)", vent_help: "Szyby z kratką u góry, liczone od lewej, np. 2 lub 1,2. Puste = brak",
-    sill: "Parapet", frosted_glass: "Szkło matowe na dole (%)", frosted_glass_help: "Wysokość szkła matowego od dołu, z poprzeczką nad nim. 0 = brak",
+    sill: "Parapet", wall: "Ściana wokół okna", ceiling: "Do sufitu", floor: "Do podłogi", frosted_glass: "Szkło matowe na dole (%)", frosted_glass_help: "Wysokość szkła matowego od dołu, z poprzeczką nad nim. 0 = brak",
     bt_skylight: "Okno dachowe", bt_awning: "Markiza", battery: "Czujnik baterii (opcjonalnie)", battery_help: "Pokazuje ostrzeżenie przy słabej baterii. Czujnik w % lub czujnik binarny słabej baterii", facing: "Okno skierowane na (°, opcjonalnie)", facing_help: "0 = północ, 90 = wschód, 180 = południe, 270 = zachód. Pokazuje, kiedy słońce świeci w okno", tap_to_move: "Dotknij okna, aby przesunąć", tap_to_move_help: "Dotknij dowolnego miejsca w oknie, a najbliższa listwa przesunie się tam", travel_time: "Czas przejazdu (sekundy)", travel_time_help: "Ile trwa pełny ruch; materiał przesuwa się z tą prędkością. 0 = od razu", battery_low: "Ostrzeżenie o baterii poniżej (%)", battery_low_help: "Dla czujników baterii w %",
     window_ratio: "Kształt okna", wr_tall: "Wysokie (standard)", wr_square: "Kwadratowe", wr_landscape: "Poziome (4:3)", wr_wide: "Szerokie (2:1)", wr_custom: "Własne proporcje", window_ratio_text: "Własne proporcje (szerokość:wysokość)", window_ratio_text_help: "Na przykład 3:4 lub 16:9", window_panes: "Szyby", window_panes_help: "2 lub 3 dla szyb tej samej szerokości albo szerokości jak 1:2:1. Puste = jedna szyba. Nieużywane przy dwóch roletach w jednym oknie",
     bt_card: "Jak karta",
@@ -1461,7 +1506,7 @@ const EDITOR_STRINGS = {
     bottom_help: "Zostaw puste dla rolety, która ma tylko górną listwę",
     sky: "Niebo i pogoda",
     rain_drops: "Krople na szybie", rain_drops_help: "Krople przy deszczu, płatki przy śniegu, grad przy gradzie",
-    sun_glass: "Szyba podąża za słońcem", sun_glass_help: "Okno pokazuje niebo: jasnoniebieskie w dzień, pomarańczowe o wschodzie i zachodzie słońca, granatowe w nocy. Wyłączone = kolor szyby poniżej", weather: "Pogoda (opcjonalnie)", weather_help: "Chmury, deszcz i mgła sprawiają, że szyba jest bardziej szara, a deszcz, śnieg i grad widać na szybie", glass_color: "Szyba",
+    sun_glass: "Szyba podąża za słońcem", sun_glass_help: "Okno pokazuje niebo: jasnoniebieskie w dzień, pomarańczowe o wschodzie i zachodzie słońca, granatowe w nocy. Wyłączone = kolor szyby poniżej", weather: "Pogoda (opcjonalnie)", weather_help: "Chmury, deszcz i mgła sprawiają, że szyba jest bardziej szara, a deszcz, śnieg i grad widać na szybie", glass_color: "Szyba", wall_color: "Ściana",
     fabric_opacity: "Krycie tkaniny", fabric_opacity_help: "100% = zaciemniająca. Mniej pozwala prześwitywać oknu, jak tkanina przepuszczająca światło",
     colors: "Kolory", room_colors: "Własne kolory dla tego pomieszczenia", custom_colors: "Użyj własnych kolorów", custom_colors_help: "Wybierz kolory podobne do Twoich rolet. Wyłączone = kolory motywu",
     fabric_color: "Tkanina", rail_color: "Listwy", frame_color: "Rama",
@@ -1488,7 +1533,7 @@ const EDITOR_STRINGS = {
   sv: {
     mount: "Montering", mount_inside: "Inne i fönsternischen", mount_front: "Framför karmen (bredare än fönstret)",
     vent: "Ventilationsgaller (rutor)", vent_help: "Rutor med ett galler upptill, räknat från vänster, till exempel 2 eller 1,2. Tomt = inget",
-    sill: "Fönsterbräda", frosted_glass: "Frostat glas nedtill (%)", frosted_glass_help: "Höjden på det frostade glaset från botten, med en tvärpost ovanför. 0 = inget",
+    sill: "Fönsterbräda", wall: "Vägg runt fönstret", ceiling: "Upp till taket", floor: "Ner till golvet", frosted_glass: "Frostat glas nedtill (%)", frosted_glass_help: "Höjden på det frostade glaset från botten, med en tvärpost ovanför. 0 = inget",
     bt_skylight: "Takfönster", bt_awning: "Markis", battery: "Batterisensor (valfri)", battery_help: "Visar en varning när batteriet är lågt. En sensor i % eller en binär sensor för lågt batteri", facing: "Fönstret vetter mot (°, valfritt)", facing_help: "0 = norr, 90 = öster, 180 = söder, 270 = väster. Visar när solen skiner på fönstret", tap_to_move: "Tryck på fönstret för att flytta", tap_to_move_help: "Tryck var som helst i fönstret så flyttas närmaste skena dit", travel_time: "Gångtid (sekunder)", travel_time_help: "Hur lång tid en hel rörelse tar; tyget glider med i den takten. 0 = direkt", battery_low: "Batterivarning under (%)", battery_low_help: "För batterisensorer i %",
     window_ratio: "Fönstrets form", wr_tall: "Högt (standard)", wr_square: "Kvadratiskt", wr_landscape: "Liggande (4:3)", wr_wide: "Brett (2:1)", wr_custom: "Eget förhållande", window_ratio_text: "Eget förhållande (bredd:höjd)", window_ratio_text_help: "Till exempel 3:4 eller 16:9", window_panes: "Glasrutor", window_panes_help: "2 eller 3 för lika breda rutor, eller bredder som 1:2:1. Tomt = en ruta. Används inte med två gardiner i ett fönster",
     bt_card: "Samma som kortet",
@@ -1501,7 +1546,7 @@ const EDITOR_STRINGS = {
     bottom_help: "Lämna tomt för en gardin som bara har en övre skena",
     sky: "Himmel och väder",
     rain_drops: "Droppar på glaset", rain_drops_help: "Regndroppar när det regnar, snöflingor när det snöar, hagelkorn vid hagel",
-    sun_glass: "Glaset följer solen", sun_glass_help: "Fönstret visar himlen: ljusblått på dagen, orange vid soluppgång och solnedgång, mörkblått på natten. Av = glasfärgen nedan", weather: "Väder (valfritt)", weather_help: "Moln, regn och dimma gör glaset gråare, och regn, snö och hagel syns på glaset", glass_color: "Glas",
+    sun_glass: "Glaset följer solen", sun_glass_help: "Fönstret visar himlen: ljusblått på dagen, orange vid soluppgång och solnedgång, mörkblått på natten. Av = glasfärgen nedan", weather: "Väder (valfritt)", weather_help: "Moln, regn och dimma gör glaset gråare, och regn, snö och hagel syns på glaset", glass_color: "Glas", wall_color: "Vägg",
     fabric_opacity: "Tygets täckning", fabric_opacity_help: "100 % = mörkläggande. Lägre låter fönstret skina igenom, som ett ljusgenomsläppligt tyg",
     colors: "Färger", room_colors: "Egna färger för det här rummet", custom_colors: "Använd egna färger", custom_colors_help: "Välj färger som liknar dina egna gardiner. Av = temats färger",
     fabric_color: "Tyg", rail_color: "Skenor", frame_color: "Ram",
@@ -1528,7 +1573,7 @@ const EDITOR_STRINGS = {
   nb: {
     mount: "Montering", mount_inside: "Inne i vindusåpningen", mount_front: "Foran karmen (bredere enn vinduet)",
     vent: "Ventilasjonsrist (ruter)", vent_help: "Ruter med en rist øverst, regnet fra venstre, for eksempel 2 eller 1,2. Tomt = ingen",
-    sill: "Vinduskarm", frosted_glass: "Matt glass nederst (%)", frosted_glass_help: "Høyden på det matte glasset fra bunnen, med en tverrpost over. 0 = ingen",
+    sill: "Vinduskarm", wall: "Vegg rundt vinduet", ceiling: "Opp til taket", floor: "Ned til gulvet", frosted_glass: "Matt glass nederst (%)", frosted_glass_help: "Høyden på det matte glasset fra bunnen, med en tverrpost over. 0 = ingen",
     bt_skylight: "Takvindu", bt_awning: "Markise", battery: "Batterisensor (valgfri)", battery_help: "Viser en advarsel når batteriet er lavt. En sensor i % eller en binær sensor for lavt batteri", facing: "Vinduet vender mot (°, valgfritt)", facing_help: "0 = nord, 90 = øst, 180 = sør, 270 = vest. Viser når solen skinner på vinduet", tap_to_move: "Trykk på vinduet for å flytte", tap_to_move_help: "Trykk hvor som helst i vinduet, så flytter nærmeste skinne seg dit", travel_time: "Kjøretid (sekunder)", travel_time_help: "Hvor lang tid en hel bevegelse tar; stoffet glir med i det tempoet. 0 = med en gang", battery_low: "Batterivarsel under (%)", battery_low_help: "For batterisensorer i %",
     window_ratio: "Vinduets form", wr_tall: "Høyt (standard)", wr_square: "Kvadratisk", wr_landscape: "Liggende (4:3)", wr_wide: "Bredt (2:1)", wr_custom: "Eget forhold", window_ratio_text: "Eget forhold (bredde:høyde)", window_ratio_text_help: "For eksempel 3:4 eller 16:9", window_panes: "Glassruter", window_panes_help: "2 eller 3 for like brede ruter, eller bredder som 1:2:1. Tomt = én rute. Brukes ikke med to gardiner i ett vindu",
     bt_card: "Samme som kortet",
@@ -1541,7 +1586,7 @@ const EDITOR_STRINGS = {
     bottom_help: "La stå tomt for en gardin som bare har en øvre skinne",
     sky: "Himmel og vær",
     rain_drops: "Dråper på glasset", rain_drops_help: "Regndråper når det regner, snøfnugg når det snør, haglkorn ved hagl",
-    sun_glass: "Glasset følger solen", sun_glass_help: "Vinduet viser himmelen: lyseblått om dagen, oransje ved soloppgang og solnedgang, mørkeblått om natten. Av = glassfargen nedenfor", weather: "Vær (valgfritt)", weather_help: "Skyer, regn og tåke gjør glasset gråere, og regn, snø og hagl vises på glasset", glass_color: "Glass",
+    sun_glass: "Glasset følger solen", sun_glass_help: "Vinduet viser himmelen: lyseblått om dagen, oransje ved soloppgang og solnedgang, mørkeblått om natten. Av = glassfargen nedenfor", weather: "Vær (valgfritt)", weather_help: "Skyer, regn og tåke gjør glasset gråere, og regn, snø og hagl vises på glasset", glass_color: "Glass", wall_color: "Vegg",
     fabric_opacity: "Stoffets dekkevne", fabric_opacity_help: "100 % = mørklegging. Lavere lar vinduet skinne gjennom, som et lysgjennomslippelig stoff",
     colors: "Farger", room_colors: "Egne farger for dette rommet", custom_colors: "Bruk egne farger", custom_colors_help: "Velg farger som ligner dine egne gardiner. Av = temaets farger",
     fabric_color: "Stoff", rail_color: "Skinner", frame_color: "Ramme",
@@ -1568,7 +1613,7 @@ const EDITOR_STRINGS = {
   pt: {
     mount: "Montagem", mount_inside: "Dentro do vão", mount_front: "À frente do caixilho (mais larga que a janela)",
     vent: "Grelha de ventilação (vidros)", vent_help: "Vidros com uma grelha em cima, contados da esquerda, por exemplo 2 ou 1,2. Vazio = nenhuma",
-    sill: "Parapeito", frosted_glass: "Vidro fosco em baixo (%)", frosted_glass_help: "Altura do vidro fosco a partir de baixo, com uma travessa por cima. 0 = nenhum",
+    sill: "Parapeito", wall: "Parede à volta da janela", ceiling: "Até ao teto", floor: "Até ao chão", frosted_glass: "Vidro fosco em baixo (%)", frosted_glass_help: "Altura do vidro fosco a partir de baixo, com uma travessa por cima. 0 = nenhum",
     bt_skylight: "Janela de telhado", bt_awning: "Toldo", battery: "Sensor de bateria (opcional)", battery_help: "Mostra um aviso quando a bateria está fraca. Um sensor em % ou um sensor binário de bateria fraca", facing: "A janela está virada a (°, opcional)", facing_help: "0 = norte, 90 = este, 180 = sul, 270 = oeste. Mostra quando o sol bate na janela", tap_to_move: "Tocar na janela para mover", tap_to_move_help: "Toque em qualquer ponto da janela e o trilho mais próximo move-se para lá", travel_time: "Tempo de percurso (segundos)", travel_time_help: "Quanto demora um movimento completo; o tecido desliza a essa velocidade. 0 = de imediato", battery_low: "Aviso de bateria abaixo de (%)", battery_low_help: "Para sensores de bateria em %",
     window_ratio: "Forma da janela", wr_tall: "Alta (padrão)", wr_square: "Quadrada", wr_landscape: "Horizontal (4:3)", wr_wide: "Larga (2:1)", wr_custom: "Proporção própria", window_ratio_text: "Proporção própria (largura:altura)", window_ratio_text_help: "Por exemplo 3:4 ou 16:9", window_panes: "Vidros", window_panes_help: "2 ou 3 para vidros da mesma largura, ou larguras como 1:2:1. Vazio = um vidro. Não usado com duas cortinas numa janela",
     bt_card: "Igual ao cartão",
@@ -1581,7 +1626,7 @@ const EDITOR_STRINGS = {
     bottom_help: "Deixe vazio para uma persiana que só tem calha superior",
     sky: "Céu e meteorologia",
     rain_drops: "Gotas no vidro", rain_drops_help: "Gotas quando chove, flocos quando neva, granizo quando cai granizo",
-    sun_glass: "O vidro segue o sol", sun_glass_help: "A janela mostra o céu: azul-claro de dia, laranja ao nascer e ao pôr do sol, azul-escuro à noite. Desligado = a cor do vidro abaixo", weather: "Meteorologia (opcional)", weather_help: "Nuvens, chuva e nevoeiro tornam o vidro mais cinzento, e a chuva, a neve e o granizo veem-se no vidro", glass_color: "Vidro",
+    sun_glass: "O vidro segue o sol", sun_glass_help: "A janela mostra o céu: azul-claro de dia, laranja ao nascer e ao pôr do sol, azul-escuro à noite. Desligado = a cor do vidro abaixo", weather: "Meteorologia (opcional)", weather_help: "Nuvens, chuva e nevoeiro tornam o vidro mais cinzento, e a chuva, a neve e o granizo veem-se no vidro", glass_color: "Vidro", wall_color: "Parede",
     fabric_opacity: "Opacidade do tecido", fabric_opacity_help: "100% = blackout. Menos deixa ver a janela, como um tecido translúcido",
     colors: "Cores", room_colors: "Cores próprias para esta divisão", custom_colors: "Usar cores próprias", custom_colors_help: "Escolha cores parecidas com as suas persianas. Desligado = cores do tema",
     fabric_color: "Tecido", rail_color: "Calhas", frame_color: "Caixilho",
