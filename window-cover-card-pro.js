@@ -17,7 +17,7 @@
  * `invert_top: false` for the whole card or per room.
  */
 
-const CARD_VERSION = "2.0.1";
+const CARD_VERSION = "2.0.2";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;
 const KEY_MS = 600;           // send the arrow keys' position this long after the last press    // keep showing a position we sent until the blind reports it
@@ -222,6 +222,13 @@ const DEFAULT_BUTTONS = [
   { name: "@stop", icon: "mdi:stop", action: "stop" },
   { name: "@down", icon: "mdi:arrow-collapse-down", position: { top: 1, bottom: 1 } },
 ];
+// A blind with only a bottom rail (a roller blind, shutter, skylight, venetian or a bottom-up blind):
+// no second rail to bump into, so Up and Down go all the way, to 100 and 0.
+const SINGLE_BUTTONS = [
+  { name: "@up", icon: "mdi:arrow-collapse-up", position: { bottom: 100 } },
+  { name: "@stop", icon: "mdi:stop", action: "stop" },
+  { name: "@down", icon: "mdi:arrow-collapse-down", position: { bottom: 0 } },
+];
 // A top-down blind (only a top rail, fabric fixed at the bottom): lowering the rail opens the window.
 const TOP_ONLY_BUTTONS = [
   { name: "@openBtn", icon: "mdi:arrow-collapse-down", position: { top: 99 } },
@@ -333,7 +340,8 @@ const lookOn = (card, room, key) => {
 const hasBottom = r => !!(r.bottom || r.left_bottom || r.right_bottom);
 const hasTopRail = r => !!(r.top || r.left_top || r.right_top);
 const topOnly = r => !hasBottom(r) && hasTopRail(r);
-const defaultButtons = r => topOnly(r) ? TOP_ONLY_BUTTONS : DEFAULT_BUTTONS;
+// Two rails keep their 1 / 99 so they never press against each other or the headrail.
+const defaultButtons = r => topOnly(r) ? TOP_ONLY_BUTTONS : !hasTopRail(r) ? SINGLE_BUTTONS : DEFAULT_BUTTONS;
 
 // Colours: the card stores "#rrggbb" (or any CSS colour typed in YAML); the editor's picker uses [r, g, b].
 const COLOR_KEYS = [["fabric_color", "--fabric"], ["rail_color", "--rail"], ["frame_color", "--frame"], ["glass_color", "--glass"], ["wall_color", "--wall"]];

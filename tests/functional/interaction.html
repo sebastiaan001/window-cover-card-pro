@@ -57,6 +57,13 @@ T.run(async () => {
   await wait(700);
   T.eq("one command for six presses", kh.calls.length - k0, 1);
   T.eq("with the position of all six", [klast().entity_id, klast().position], ["cover.b", 62]);
+  // One rail (roller, shutter, skylight…): Up and Down go all the way. Two rails keep 1 and 99.
+  const h1 = fakeHass(states());
+  const c1 = mount({ rooms: [{ name: "r", bottom: "cover.b", blind_type: "roller" }, { name: "p", top: "cover.t", bottom: "cover.c" }] }, h1);
+  const [r1, r2] = c1.shadowRoot.querySelectorAll(".room");
+  r1.querySelectorAll(".btn")[2].click(); T.eq("one rail: Down = 0", h1.calls[h1.calls.length - 1].position, 0);
+  r1.querySelectorAll(".btn")[0].click(); T.eq("one rail: Up = 100", h1.calls[h1.calls.length - 1].position, 100);
+  r2.querySelectorAll(".btn")[2].click(); T.eq("two rails: Down keeps 1", h1.calls.filter(c => c.entity_id === "cover.c").pop().position, 1);
   // A door sensor that can't be reached counts as an open door.
   const hu = fakeHass([S("cover.d", { current_position: 100 }), S("binary_sensor.door", {}, "unavailable")]);
   const cu = mount({ rooms: [{ name: "u", bottom: "cover.d", door: "binary_sensor.door" }] }, hu);

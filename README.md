@@ -623,6 +623,10 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 
 ## Changelog
 
+### 2.0.2
+
+- **Up and Down go all the way for a blind with one rail**: a roller blind, roller shutter, skylight, venetian blind or a bottom-up-only blind now goes to 0% and 100% with the standard buttons, instead of stopping at 1% and 99%. A blind with two rails (top-down/bottom-up) keeps 1% and 99%, so the rails never press against each other or the headrail. Your own buttons with `position` are unchanged.
+
 ### 2.0.1
 
 - Fix: a top rail that is all the way up now sits right against the headrail, like the real blind, instead of a frame's edge lower with a strip of fabric in between. It slides there smoothly over the first few percent. With a test.
