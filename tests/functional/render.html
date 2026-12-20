@@ -68,5 +68,25 @@ T.run(async () => {
   T.eq("three panes: two mullions", sh.shadowRoot.querySelectorAll(".mullion").length, 2);
   const fw = sh.shadowRoot.querySelector("[data-frame]").style.width;
   T.ok("wide window is wider", parseInt(fw) > 200, fw);
+  // Frosted glass and no sill (a window down to the floor).
+  const fr = mount({ frosted_glass: 30, sill: false, rooms: [{ name: "f", bottom: "cover.b", window_panes: 2 }] }, hass);
+  T.eq("frosted glass at 30%", fr.shadowRoot.querySelector(".frost").style.height, "30%");
+  T.ok("a bar above the frosted glass", fr.shadowRoot.querySelector(".transom"));
+  T.eq("no sill", fr.shadowRoot.querySelectorAll(".sill").length, 0);
+  T.eq("sill by default", sh.shadowRoot.querySelectorAll(".sill").length, 1);
+  // A ventilation grille in the second of two panes, and in all panes.
+  const vt = mount({ rooms: [{ name: "v", bottom: "cover.b", window_panes: 2, vent: 2 }] }, hass);
+  T.eq("one grille", vt.shadowRoot.querySelectorAll(".vent").length, 1);
+  T.ok("grille in the right pane", parseFloat(vt.shadowRoot.querySelector(".vent").style.left.replace("calc(", "")) >= 50, vt.shadowRoot.querySelector(".vent").style.left);
+  const va = mount({ rooms: [{ name: "a", bottom: "cover.b", window_panes: 3, vent: true }] }, hass);
+  T.eq("grilles in all panes", va.shadowRoot.querySelectorAll(".vent").length, 3);
+  // A blind in front of the frame: the fabric and cords hang in a layer over the whole frame.
+  const mf = mount({ mount: "front", rooms: [{ name: "m", top: "cover.t", bottom: "cover.b" }] }, hass);
+  T.ok("fabric in front of the frame", mf.shadowRoot.querySelector(".front-blind [data-fabric]"));
+  T.ok("cords along the outer edges", mf.shadowRoot.querySelector(".front-blind .cords"));
+  T.eq("no fabric inside the pane", mf.shadowRoot.querySelectorAll(".pane [data-fabric]").length, 0);
+  T.eq("front position follows the blind", mf.shadowRoot.querySelector(".front-blind [data-fabric]").style.height, "60%");
+  const ms = mount({ mount: "front", rooms: [{ name: "s", bottom: "cover.sh", blind_type: "shutter" }] }, hass);
+  T.eq("a shutter ignores mount: front", ms.shadowRoot.querySelectorAll(".front-blind").length, 0);
 });
 </script></body></html>
