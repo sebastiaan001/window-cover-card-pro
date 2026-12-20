@@ -5,7 +5,7 @@ customElements.define("ha-icon",class extends HTMLElement{});</script>
 const st=(id,p)=>({entity_id:id,state:"open",attributes:{current_position:p}});
 const hass={language:"nl",states:{"cover.zb":st("cover.zb",62),"cover.zo":st("cover.zo",32),"cover.l":st("cover.l",100),"cover.r":st("cover.r",30),
  "sun.sun":{state:"x",attributes:{elevation:20}},"weather.b":{state:"rainy",attributes:{}}},callService(){}};
-const c=document.createElement("tdbu-blind-card-plus");
+const c=document.createElement("window-cover-card-pro");
 c.setConfig({type:"x",show_header:false,fabric_color:"#e4e3df",rail_color:"#1c1c1c",frame_color:"#ecebe7",fabric_opacity:85,weather:"weather.b",
  rooms:[{name:"Zijraam",top:"cover.zb",bottom:"cover.zo",buttons:[]},{name:"Twee",left_top:"cover.l",left_bottom:"cover.zo",right_top:"cover.r",right_bottom:"cover.zo",buttons:[]}]});
 document.body.appendChild(c);c.hass=hass;</script></body></html>

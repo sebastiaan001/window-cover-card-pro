@@ -1,5 +1,5 @@
 /*!
- * Window Cover Card Pro (formerly TDBU Blind Card Plus; version: see CARD_VERSION below)
+ * Window Cover Card Pro (version: see CARD_VERSION below)
  * Home Assistant card for top-down/bottom-up (TDBU) blinds, made for MotionBlinds.
  * https://github.com/sebastiaan001/window-cover-card-pro  ·  Apache License 2.0
  * Based on TDBU Blind Card by WackeySSL: https://github.com/WackeySSL/tdbu_blind_card
@@ -18,7 +18,7 @@
  */
 // @ts-check
 
-const CARD_VERSION = "2.0.3";
+const CARD_VERSION = "2.0.4";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
 const KEY_MS = 600;          // send the arrow keys' position this long after the last press
@@ -1146,8 +1146,8 @@ class WindowCoverCard extends HTMLElement {
 
 WindowCoverCard.css = `
 :host{display:block;--glass:color-mix(in srgb,var(--primary-color,#03a9f4) 16%,var(--card-background-color,#fff));
-  --fabric:var(--window-cover-fabric-color,var(--tdbu-fabric-color,color-mix(in srgb,#c8935a 40%,var(--card-background-color,#fff))));--frame:var(--window-cover-frame-color,var(--tdbu-frame-color,color-mix(in srgb,var(--primary-text-color,#222) 42%,transparent)));
-  --rail:var(--window-cover-rail-color,var(--tdbu-rail-color,color-mix(in srgb,var(--primary-text-color,#222) 72%,transparent)));--soft:color-mix(in srgb,var(--primary-text-color,#222) 6%,transparent);
+  --fabric:var(--window-cover-fabric-color,color-mix(in srgb,#c8935a 40%,var(--card-background-color,#fff)));--frame:var(--window-cover-frame-color,color-mix(in srgb,var(--primary-text-color,#222) 42%,transparent));
+  --rail:var(--window-cover-rail-color,color-mix(in srgb,var(--primary-text-color,#222) 72%,transparent));--soft:color-mix(in srgb,var(--primary-text-color,#222) 6%,transparent);
   --warn:var(--warning-color,#ffa600);
   --wall:var(--window-cover-wall-color,color-mix(in srgb,var(--card-background-color,#fff) 76%,#a39c90));
   /* A faint edge so dark rails and the headrail stay visible on a dark theme. */
@@ -2108,18 +2108,16 @@ button[disabled]{opacity:.3;cursor:default}
 .hint{font-size:13px;color:var(--secondary-text-color);margin:2px 0 8px}
 `;
 
-// Window Cover Card Pro. The old name custom:tdbu-blind-card-plus keeps working, so existing dashboards need no change.
+// Window Cover Card Pro. Since 2.0.4 only under this name: the old custom:tdbu-blind-card-plus is gone.
 const define = (name, cls) => { if (!customElements.get(name)) customElements.define(name, cls); };
 define("window-cover-card-pro", WindowCoverCard);
 define("window-cover-card-pro-editor", WindowCoverCardEditor);
-define("tdbu-blind-card-plus", class extends WindowCoverCard {});
-define("tdbu-blind-card-plus-editor", class extends WindowCoverCardEditor {});
 
 window.customCards = window.customCards || [];
 if (!window.customCards.some(c => c.type === "window-cover-card-pro")) {
   window.customCards.push({
     type: "window-cover-card-pro", name: "Window Cover Card Pro", preview: true,
-    description: "Blinds, shutters and curtains you drag in a picture of the window: top-down/bottom-up (TDBU), pleated, roller, venetian, vertical and curtains. Formerly TDBU Blind Card Plus.",
+    description: "Blinds, shutters and curtains you drag in a picture of the window: top-down/bottom-up (TDBU), pleated, roller, venetian, vertical, curtains, skylights and awnings.",
     documentationURL: "https://github.com/sebastiaan001/window-cover-card-pro",
   });
 }

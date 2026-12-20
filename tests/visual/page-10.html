@@ -6,6 +6,6 @@ customElements.define("ha-icon",class extends HTMLElement{});</script>
 const st=(id,p)=>({entity_id:id,state:"open",attributes:{current_position:p}});
 const hass={language:"nl",states:{"cover.a":st("cover.a",80),"cover.b":st("cover.b",62),"cover.c":st("cover.c",32),"sun.sun":{state:"x",attributes:{elevation:20}},"weather.b":{state:"rainy",attributes:{}}},callService(){}};
 for (const n of ["Voorraam links","Voorraam rechts","Zijraam"]){const d=document.createElement("div");d.style.flex="1";d.style.minWidth="0";
-const c=document.createElement("tdbu-blind-card-plus");
+const c=document.createElement("window-cover-card-pro");
 c.setConfig({type:"x",fabric_color:"#e4e3df",rail_color:"#1c1c1c",frame_color:"#ecebe7",fabric_opacity:85,weather:"weather.b",rooms:[{name:n,top:"cover.a",bottom:"cover.c",buttons:[]}]});
 d.appendChild(c);document.getElementById("w").appendChild(d);c.hass=hass;}</script></body></html>

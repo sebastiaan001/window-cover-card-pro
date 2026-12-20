@@ -2,7 +2,7 @@
 
 A Home Assistant dashboard card for **every kind of window covering**: top-down/bottom-up (TDBU) and pleated blinds, roller blinds, roller shutters, venetian blinds, vertical blinds, curtains, skylights and awnings. Each window is a picture you drag, and it looks like your own: your colours, the sky behind the glass, raindrops when it rains. Made for **MotionBlinds**, and works with any `cover` entity in Home Assistant.
 
-*Formerly **TDBU Blind Card Plus**. Your existing cards keep working.*
+*Formerly **TDBU Blind Card Plus**.*
 
 <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=sebastiaan001&repository=window-cover-card-pro&category=plugin" target="_blank" rel="noreferrer noopener"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open this repository in HACS." /></a>
 
@@ -28,7 +28,6 @@ A Home Assistant dashboard card for **every kind of window covering**: top-down/
 - [YAML reference](#yaml-reference)
 - [More examples](#more-examples)
 - [New in 2.0](#new-in-20)
-- [Coming from TDBU Blind Card Plus](#coming-from-tdbu-blind-card-plus)
 - [Troubleshooting](#troubleshooting)
 - [Changelog](#changelog)
 - [Development](#development)
@@ -542,7 +541,7 @@ rooms:
 
 ## New in 2.0
 
-Everything from 1.x keeps working: there is nothing to change in your cards. What's new since 1.0:
+Everything from 1.x keeps working: there is nothing to change in your cards, as long as they use `custom:window-cover-card-pro` (the old `custom:tdbu-blind-card-plus` is gone since 2.0.4). What's new since 1.0:
 
 - **New types:** skylights and awnings, next to pleated, roller, shutter, venetian, curtain and vertical.
 - **Your own window:** its shape and panes of glass, frosted glass, a ventilation grille, no sill for a window down to the floor, the blind inside the opening or in front of the frame, and a piece of your own wall around it (see [Make it look like your own](#make-it-look-like-your-own)).
@@ -603,14 +602,9 @@ When you move a blind with a button, a tap or the keyboard, the fabric now glide
 
 In the editor: **Tap the window to move**, **Travel time** and **Battery warning below** under General; **Battery sensor** and **Window faces** in each room.
 
-## Coming from TDBU Blind Card Plus
-
-- **Nothing to change.** `custom:tdbu-blind-card-plus` still works and shows the same card. New cards use `custom:window-cover-card-pro`.
-- **Theme variables** are now `window-cover-fabric-color`, `window-cover-rail-color` and `window-cover-frame-color`. The old `tdbu-…-color` names still work.
-- **card-mod users:** since 1.17.0 the card's inner class names are plain English (for example `.room`, `.frame`, `.fabric`, `.grip`, `.btn`). Styles that target the old short names need updating.
-
 ## Troubleshooting
 
+- **"Custom element doesn't exist: tdbu-blind-card-plus"**: since 2.0.4 the card only has its new name. Change `type: custom:tdbu-blind-card-plus` to `type: custom:window-cover-card-pro` in your dashboard. Theme variables are called `window-cover-fabric-color`, `window-cover-rail-color` and `window-cover-frame-color`; the old `tdbu-…-color` names no longer work.
 - **"Custom element doesn't exist: window-cover-card-pro"**: the resource isn't loaded. Check **Settings → Dashboards → Resources**, then reload the browser and clear the cache.
 - **The card still looks like an older version**: the browser or the phone app holds the old file. Reload, or clear the app's frontend cache.
 - **The rails are upside down**: check that `top` and `bottom` aren't swapped.
@@ -622,6 +616,12 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 - **Something else**: add `debug: true` to the card, and every command it sends is written to the browser console. Then [open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
 
 ## Changelog
+
+### 2.0.4
+
+- **Breaking change: the old names are gone.** The card is now only `custom:window-cover-card-pro`; `custom:tdbu-blind-card-plus` (the name before 1.15.0) no longer works. The theme variables `tdbu-fabric-color`, `tdbu-rail-color` and `tdbu-frame-color` no longer work either; use `window-cover-fabric-color`, `window-cover-rail-color` and `window-cover-frame-color`.
+- **Do you still use the old name?** Then the card shows "Custom element doesn't exist: tdbu-blind-card-plus". Change `type: custom:tdbu-blind-card-plus` to `type: custom:window-cover-card-pro` in your dashboard, and rename the theme variables if you set them. Nothing else changes: the rest of your card stays the same.
+- The "Coming from TDBU Blind Card Plus" section is gone from the README; the troubleshooting list says what to change.
 
 ### 2.0.3
 
