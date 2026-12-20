@@ -1,0 +1,40 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
+<script src="harness.js"></script><script src="card.js"></script>
+<script>
+// Editor: fields write the right config, and only what changed.
+T.run(async () => {
+  const ed = document.createElement("window-cover-card-pro-editor");
+  ed.hass = fakeHass([]);
+  const fired = []; ed.addEventListener("config-changed", e => fired.push(e.detail.config));
+  ed.setConfig({ rooms: [{ name: "r", bottom: "cover.b" }] }); document.body.appendChild(ed);
+  await wait(50);
+  const F = i => ed.shadowRoot.querySelectorAll("ha-form")[i];
+  const send = (form, patch) => form.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form.data, ...patch } } }));
+  const last = () => fired[fired.length - 1];
+  // A room's name is saved without the form being redrawn (the 1.17.0 bug).
+  send(F(1), { name: "Bedroom" });
+  T.eq("room name is saved", last().rooms[0].name, "Bedroom");
+  // Type per room, and back to the card's type.
+  send(F(1), { blind_type: "curtain" });
+  T.eq("room type stored", last().rooms[0].blind_type, "curtain");
+  T.ok("curtain side field appears", F(1).schema.some(x => x.name === "curtain_open"));
+  send(F(1), { blind_type: "card" });
+  T.eq("same as the card removes the type", last().rooms[0].blind_type, undefined);
+  // Window shape: own ratio and panes; back to default removes them.
+  send(F(0), { window_ratio: "custom" });
+  send(F(0), { window_ratio: "custom", window_ratio_text: "3:4", window_panes: "1:2:1" });
+  T.eq("own ratio and panes", [last().window_ratio, last().window_panes], ["3:4", "1:2:1"]);
+  send(F(0), { window_ratio: "tall", window_panes: "" });
+  T.eq("defaults leave no keys", ["window_ratio" in last(), "window_panes" in last()], [false, false]);
+  // Beta options.
+  send(F(0), { tap_to_move: false, travel_time: 30 });
+  T.eq("tap and travel time", [last().tap_to_move, last().travel_time], [false, 30]);
+  send(F(0), { tap_to_move: true, travel_time: 15 });
+  T.eq("defaults again", ["tap_to_move" in last(), "travel_time" in last()], [false, false]);
+  send(F(1), { battery: ["sensor.a"], facing: 180 });
+  T.eq("battery and facing", [last().rooms[0].battery, last().rooms[0].facing], ["sensor.a", 180]);
+  // The header switch is only stored when it was changed.
+  send(F(0), { title: "Home" });
+  T.eq("show_header not stored by a title change", "show_header" in last(), false);
+});
+</script></body></html>

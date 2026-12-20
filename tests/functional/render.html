@@ -1,0 +1,72 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="width:1200px">
+<script src="harness.js"></script><script src="card.js"></script>
+<script>
+// Rendering: every type, statuses, buttons, labels, and the drops mask.
+T.run(async () => {
+  T.ok("both element names are registered", customElements.get("window-cover-card-pro") && customElements.get("tdbu-blind-card-plus")
+    && customElements.get("window-cover-card-pro-editor") && customElements.get("tdbu-blind-card-plus-editor"));
+  const hass = fakeHass([
+    S("cover.t", { current_position: 100 }), S("cover.b", { current_position: 40 }),
+    S("cover.r", { current_position: 30 }), S("cover.sh", { current_position: 0 }),
+    S("cover.v", { current_position: 50, current_tilt_position: 60 }), S("cover.slats", { current_tilt_position: 0 }),
+    S("cover.c", { current_position: 100 }), S("cover.vb", { current_position: 45, current_tilt_position: 70 }),
+    S("cover.sky", { current_position: 40 }), S("cover.aw", { current_position: 60 }),
+    S("sensor.bat", {}, "12"), S("sensor.ok", {}, "80"), S("binary_sensor.low", {}, "on"),
+    S("binary_sensor.door", {}, "on"), S("sun.sun", { elevation: 30, azimuth: 180 }), S("weather.home", {}, "rainy"),
+  ]);
+  const card = mount({ weather: "weather.home", rooms: [
+    { name: "TDBU", top: "cover.t", bottom: "cover.b", battery: "sensor.bat" },
+    { name: "Roller", bottom: "cover.r", blind_type: "roller" },
+    { name: "Shutter", bottom: "cover.sh", blind_type: "shutter" },
+    { name: "Venetian", bottom: "cover.v", blind_type: "venetian" },
+    { name: "Slats", tilt: "cover.slats", blind_type: "venetian" },
+    { name: "Curtain", bottom: "cover.c", blind_type: "curtain" },
+    { name: "Vertical", bottom: "cover.vb", blind_type: "vertical" },
+    { name: "Skylight", bottom: "cover.sky", blind_type: "skylight" },
+    { name: "Awning", bottom: "cover.aw", blind_type: "awning", facing: "S" },
+    { name: "Door", top: "cover.t", bottom: "cover.b", door: "binary_sensor.door", battery: ["sensor.ok", "binary_sensor.low"] },
+    { name: "Missing", bottom: "cover.nope" },
+  ] }, hass);
+  const rooms = [...card.shadowRoot.querySelectorAll(".room")];
+  const state = i => rooms[i].querySelector("[data-state]").textContent;
+  const btns = i => [...rooms[i].querySelectorAll(".btn span")].map(s => s.textContent).join("/");
+  const pills = i => [...rooms[i].querySelectorAll(".pill:not([hidden])")].map(p => p.textContent.trim()).join("+");
+  T.eq("11 rooms", rooms.length, 11);
+  T.eq("TDBU status", state(0), "60% covered");
+  T.eq("roller status", state(1), "70% covered");
+  T.eq("shutter status", state(2), "Down");
+  T.eq("slats status", state(4), "Slats closed");
+  T.eq("curtain status", state(5), "Open");
+  T.eq("awning status", state(8), "Extended 60%");
+  T.ok("missing entity is reported", state(10).includes("cover.nope"), state(10));
+  T.eq("TDBU buttons", btns(0), "Up/Stop/Down");
+  T.eq("slats buttons", btns(4), "Open/Stop/Close");
+  T.eq("curtain buttons", btns(5), "Open/Stop/Close");
+  T.eq("awning buttons", btns(8), "Extend/Stop/Retract");
+  T.eq("battery label", pills(0), "12%");
+  T.eq("door + binary battery labels", pills(9), "Door open+Battery low");
+  T.eq("no sun label in the rain", pills(8), "");
+  T.ok("tilt slider on venetian", rooms[3].querySelector("[data-tilt]"));
+  T.ok("no grips on slats that only tilt", [...rooms[4].querySelectorAll("[data-grip]")].every(g => g.hidden));
+  T.ok("skylight frame", rooms[7].querySelector(".frame.skylight"));
+  T.ok("drops mask set from the fabric", getComputedStyle(rooms[0].querySelector(".drops")).getPropertyValue("--wcc-drops-bottom").trim() === "60%",
+    getComputedStyle(rooms[0].querySelector(".drops")).getPropertyValue("--wcc-drops-bottom"));
+  // Sun on the window when the weather clears.
+  card.hass = { ...hass, states: { ...hass.states, "weather.home": S("weather.home", {}, "sunny") } };
+  T.eq("sun label when sunny and facing the sun", pills(8), "Sun");
+  T.ok("sun glow class", rooms[8].classList.contains("sunny"));
+  // A tilt-only cover that is unavailable at load gets the tilt buttons once it reports.
+  const h2 = fakeHass([S("cover.x", {}, "unavailable")]);
+  const v = mount({ rooms: [{ name: "x", bottom: "cover.x" }], blind_type: "venetian" }, h2);
+  v.hass = fakeHass([S("cover.x", { current_tilt_position: 50 })]);
+  T.eq("tilt-only buttons after a restart", [...v.shadowRoot.querySelectorAll(".btn span")].map(s => s.textContent).join("/"), "Open/Stop/Close");
+  // Dutch texts.
+  const nl = mount({ rooms: [{ name: "n", top: "cover.t", bottom: "cover.b" }] }, fakeHass([S("cover.t", { current_position: 100 }), S("cover.b", { current_position: 40 })], { language: "nl" }));
+  T.eq("Dutch status", nl.shadowRoot.querySelector("[data-state]").textContent, "60% bedekt");
+  // Window shape and panes.
+  const sh = mount({ rooms: [{ name: "w", bottom: "cover.b", window_ratio: "wide", window_panes: "1:2:1" }] }, hass);
+  T.eq("three panes: two mullions", sh.shadowRoot.querySelectorAll(".mullion").length, 2);
+  const fw = sh.shadowRoot.querySelector("[data-frame]").style.width;
+  T.ok("wide window is wider", parseInt(fw) > 200, fw);
+});
+</script></body></html>

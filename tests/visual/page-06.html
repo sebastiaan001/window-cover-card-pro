@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="background:#f5f5f5;font-family:sans-serif;width:700px">
+<script>customElements.define("ha-card",class extends HTMLElement{constructor(){super();this.style.display="block";this.style.background="#fff";this.style.borderRadius="12px";this.style.padding="12px";this.style.margin="6px"}});
+customElements.define("ha-icon",class extends HTMLElement{});</script>
+<script src="card.js"></script><script>
+window.calls=[];const st=(id,p)=>({entity_id:id,state:"open",attributes:{current_position:p,friendly_name:id}});
+const hass={language:"nl",states:{"cover.td":st("cover.td",70),"cover.bu":st("cover.bu",40),"cover.l":st("cover.l",100),"cover.r":st("cover.r",30),"sun.sun":{state:"x",attributes:{elevation:30}}},callService:(d,s,x)=>calls.push([s,x.entity_id,x.position])};
+const c=document.createElement("tdbu-blind-card-plus");
+c.setConfig({type:"x",show_header:true,rooms:[{name:"Alleen boven",top:"cover.td"},{name:"Alleen onder",bottom:"cover.bu"},{name:"Twee, alleen boven",left_top:"cover.l",right_top:"cover.r"}]});
+document.body.appendChild(c);c.hass=hass;</script></body></html>

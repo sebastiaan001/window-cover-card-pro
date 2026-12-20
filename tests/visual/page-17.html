@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="background:#fff;width:760px"><script>customElements.define("ha-card",class extends HTMLElement{});customElements.define("ha-icon",class extends HTMLElement{});</script>
+<script src="card.js"></script><script>
+const now=new Date().toISOString();const S=(id,st,a)=>({entity_id:id,state:st,attributes:a,last_updated:now});
+const hass={language:"nl",states:{"cover.t":S("cover.t","open",{current_position:70}),"cover.b":S("cover.b","open",{current_position:40}),"cover.v":S("cover.v","open",{current_tilt_position:60}),"weather.h":S("weather.h","pouring",{}),"sun.sun":S("sun.sun","x",{elevation:30})},callService(){}};
+const c=document.createElement("window-cover-card-pro");
+c.setConfig({weather:"weather.h",rooms:[{name:"Plissé realistisch",top:"cover.t",bottom:"cover.b"},{name:"Shutter",bottom:"cover.b",blind_type:"shutter"},{name:"Lamellen (alleen kantelen)",bottom:"cover.v",blind_type:"venetian"}]});
+document.body.appendChild(c);c.hass=hass;window.out={ok:1};
+</script></body></html>
