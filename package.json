@@ -1,16 +1,23 @@
 {
   "name": "window-cover-card-pro-tests",
   "private": true,
-  "description": "Tests for Window Cover Card Pro. Not needed to use the card.",
+  "description": "Tests, lint and type check for Window Cover Card Pro. Not needed to use the card.",
   "type": "module",
   "scripts": {
     "test": "node tests/run.mjs",
-    "test:visual": "node tests/run.mjs --visual"
+    "test:visual": "node tests/run.mjs --visual",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "check": "npm run lint && npm run typecheck && npm test"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
     "pixelmatch": "^7.1.0",
     "playwright": "^1.57.0",
     "pngjs": "^7.0.0",
+    "typescript": "^5.9.3",
     "yaml": "^2.8.0"
   }
 }

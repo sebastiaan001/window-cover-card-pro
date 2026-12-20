@@ -1,6 +1,6 @@
 name: Tests
 
-# Runs the card's tests on every pull request and on pushes to main.
+# Lints and type-checks the card, then runs its tests, on every pull request and on pushes to main.
 # On a pull request it also renders every visual test page with the base branch's card and with the new one,
 # and lists the pages that look different (before/after/diff images are in the "test-results" artifact).
 on:
@@ -29,6 +29,12 @@ jobs:
         run: |
           npm ci
           npx playwright install --with-deps chromium
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Type check (JSDoc, no build)
+        run: npm run typecheck
 
       - name: Run tests
         env:

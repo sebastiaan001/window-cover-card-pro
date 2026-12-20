@@ -1,0 +1,14 @@
+{
+  // Type check for the card (no build: TypeScript only reads the JSDoc types). Run with `npm run typecheck`.
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true
+  },
+  "files": ["window-cover-card-pro.js", "types.d.ts"]
+}

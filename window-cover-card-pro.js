@@ -16,12 +16,41 @@
  * For blinds whose top entity reports 0 at the top, such as Hunter Douglas PowerView, set
  * `invert_top: false` for the whole card or per room.
  */
+// @ts-check
 
-const CARD_VERSION = "2.0.2";
+const CARD_VERSION = "2.0.3";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
-const PENDING_MS = 90000;
-const KEY_MS = 600;           // send the arrow keys' position this long after the last press    // keep showing a position we sent until the blind reports it
+const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
+const KEY_MS = 600;          // send the arrow keys' position this long after the last press
 const MOVING_MS = 120000;    // "Moving…" only while the blind has sent an update this recently
+// ---------- Types (checked by `npm run typecheck`; plain comments to the browser) ----------
+/**
+ * One room as written in the card's YAML (`rooms:`). Look options (colours, shape, wall…) may also be set here.
+ * @typedef {Object<string, any> & {
+ *   name?: string, icon?: string, floor?: string, floor_icon?: string,
+ *   top?: string, bottom?: string, left_top?: string, left_bottom?: string, right_top?: string, right_bottom?: string,
+ *   left_name?: string, right_name?: string, tilt?: string,
+ *   door?: string, door_side?: "left"|"right"|"both", battery?: string|string[], facing?: number|string,
+ *   blind_type?: string, buttons?: ButtonConfig[]
+ * }} RoomConfig
+ */
+/**
+ * The card's YAML.
+ * @typedef {Object<string, any> & { rooms: RoomConfig[], title?: string, all_up?: string, all_down?: string, weather?: string }} CardConfig
+ */
+/** A button: a script, scene or entity to run, fixed positions, a tilt, or stop.
+ * @typedef {{ name?: string, icon?: string, script?: string, scene?: string, entity?: string,
+ *   position?: { top?: number, bottom?: number }, tilt?: number, action?: string, door_check?: boolean, data?: Object<string, any> }} ButtonConfig */
+/** Where the rails are, in % from the top of the window: t = top rail, b = bottom rail. @typedef {{ t: number, b: number }} Pos */
+/** One blind in a window: its entities. @typedef {{ name?: string, top?: string, bottom?: string, tiltish?: boolean, awning?: boolean }} Pane */
+/**
+ * A room as the card works with it, built from a RoomConfig in setConfig.
+ * @typedef {{ id: string, cfg: RoomConfig, split: boolean, topOnly: boolean, curtain: boolean, tiltish: boolean,
+ *   tiltStatic: boolean, awning: boolean, facing: number|null, batteries: string[], curtainOpen: "center"|"left"|"right",
+ *   label: string, panes: Pane[], both: Pane, doorPanes: number[], buttons: ButtonConfig[], baseButtons: ButtonConfig[],
+ *   floor: string }} Room
+ */
+
 // invert_top is on unless the card sets it to false (MotionBlinds counts the top rail from the bottom).
 const invertTopDefault = c => c.invert_top !== undefined ? !!c.invert_top : true;
 
@@ -348,6 +377,7 @@ const COLOR_KEYS = [["fabric_color", "--fabric"], ["rail_color", "--rail"], ["fr
 const COLOR_DEFAULTS = { fabric_color: "#e3cdb4", rail_color: "#444444", frame_color: "#8a8a8a", glass_color: "#d6e9f8", wall_color: "#dedad3" };
 
 // Glass that follows the sun (sun.sun elevation in degrees), optionally greyed by the weather.
+/** @type {[number, number[]][]} sun elevation in degrees → glass colour */
 const SKY = [[-12, [29, 39, 64]], [-6, [75, 74, 122]], [-1, [214, 128, 120]], [2, [242, 164, 119]], [6, [246, 210, 168]], [12, [214, 233, 248]]];
 const skyRgb = el => {
   if (!(el > SKY[0][0])) return SKY[0][1];
@@ -430,6 +460,7 @@ class WindowCoverCard extends HTMLElement {
     return { rooms: [{ name: "Living room", bottom, ...(top ? { top } : {}) }] };
   }
 
+  /** @param {CardConfig} config */
   setConfig(config) {
     const c = config;
     if (!c || !Array.isArray(c.rooms) || !c.rooms.length) {
@@ -446,7 +477,7 @@ class WindowCoverCard extends HTMLElement {
       if (r.invert_top !== undefined ? !!r.invert_top : invertTopDefault(c)) [r.top, r.left_top, r.right_top].forEach(e => { if (e) this._invTop.add(e); });
     });
     this._drag = null;
-    this._rooms = c.rooms.map((r, i) => {
+    this._rooms = c.rooms.map(/** @returns {Room} */ (r, i) => {
       const split = !!((r.left_bottom && r.right_bottom) || (!r.left_bottom && !r.right_bottom && r.left_top && r.right_top));
       const panes = split
         ? [{ name: r.left_name, top: r.left_top, bottom: r.left_bottom }, { name: r.right_name, top: r.right_top, bottom: r.right_bottom }]
@@ -642,15 +673,17 @@ class WindowCoverCard extends HTMLElement {
     root.addEventListener("keydown", e => this._onKey(e));
     // Tilt slider: preview while sliding, send when let go.
     root.addEventListener("input", e => {
-      const id = e.target.dataset && e.target.dataset.tilt; if (!id) return;
-      root.querySelectorAll(`[data-fabric^="${id}|"],[data-fabric-top^="${id}|"],[data-curtain^="${id}|"]`).forEach(f => f.style.setProperty("--open", e.target.value / 100));
-      const tv = root.querySelector(`[data-tilt-value="${id}"]`); if (tv) tv.textContent = `${e.target.value}%`;
+      const el = /** @type {HTMLInputElement} */ (e.target);
+      const id = el.dataset && el.dataset.tilt; if (!id) return;
+      root.querySelectorAll(`[data-fabric^="${id}|"],[data-fabric-top^="${id}|"],[data-curtain^="${id}|"]`).forEach(f => f.style.setProperty("--open", String(+el.value / 100)));
+      const tv = root.querySelector(`[data-tilt-value="${id}"]`); if (tv) tv.textContent = `${el.value}%`;
     });
     root.addEventListener("change", e => {
-      const id = e.target.dataset && e.target.dataset.tilt; if (!id) return;
+      const el = /** @type {HTMLInputElement} */ (e.target);
+      const id = el.dataset && el.dataset.tilt; if (!id) return;
       const r = this._rooms.find(x => x.id === id); if (!r) return;
-      this._tiltEnts(r).forEach(ent => this._call("cover", "set_cover_tilt_position", { entity_id: ent, tilt_position: +e.target.value }));
-      e.target.blur();
+      this._tiltEnts(r).forEach(ent => this._call("cover", "set_cover_tilt_position", { entity_id: ent, tilt_position: +el.value }));
+      el.blur();
     });
   }
 
@@ -671,7 +704,8 @@ class WindowCoverCard extends HTMLElement {
   // Top rail position in the card's scale (0 = rail at the top), for an entity's own value and back.
   _topIn(e) { const v = this._pos(e); return v === null || !this._invTop.has(e) ? v : 100 - v; }
   _topOut(e, v) { return this._invTop.has(e) ? 100 - v : v; }
-  _pane(p) { // -> {t, b} in % from the top of the window, or null
+  /** @param {Pane} p @returns {Pos|null} in % from the top of the window, or null when unknown */
+  _pane(p) {
     if (p.tiltish && p.bottom && this._noPosition(p.bottom)) return { t: 0, b: 100 }; // slats that only tilt
     const top = p.top ? this._topIn(p.top) : 0;
     if (!p.bottom) return top === null ? null : { t: Math.min(top, 99), b: 100 }; // top-down blind: fabric fixed at the bottom
@@ -788,12 +822,12 @@ class WindowCoverCard extends HTMLElement {
       if (tl) {
         const tilt = this._tiltOf(this._tiltEnts(r)[0]);
         tl.hidden = tilt === null;
-        const inp = tl.querySelector("input");
-        if (tilt !== null && root.activeElement !== inp) { inp.value = tilt; tl.querySelector("[data-tilt-value]").textContent = `${Math.round(tilt)}%`; }
+        const inp = /** @type {HTMLInputElement} */ (tl.querySelector("input"));
+        if (tilt !== null && root.activeElement !== inp) { inp.value = String(tilt); tl.querySelector("[data-tilt-value]").textContent = `${Math.round(tilt)}%`; }
         root.querySelectorAll(`[data-fabric^="${r.id}|"],[data-fabric-top^="${r.id}|"],[data-curtain^="${r.id}|"]`).forEach(f => {
           const pane = r.panes[+(f.dataset.fabric || f.dataset.fabricTop || f.dataset.curtain).split("|")[2]];
           const v = this._tiltOf(r.cfg.tilt || (pane && pane.bottom) || r.both.bottom);
-          f.style.setProperty("--open", (v === null ? 0 : v) / 100);
+          f.style.setProperty("--open", String((v === null ? 0 : v) / 100));
         });
       }
       const card = root.querySelector(`[data-room="${r.id}"]`);
@@ -1770,7 +1804,7 @@ class WindowCoverCardEditor extends HTMLElement {
   }
   set hass(hass) {
     this._hass = hass;
-    this.shadowRoot && this.shadowRoot.querySelectorAll("ha-form").forEach(f => { f.hass = hass; });
+    if (this.shadowRoot) /** @type {NodeListOf<HaForm>} */ (this.shadowRoot.querySelectorAll("ha-form")).forEach(f => { f.hass = hass; });
   }
   connectedCallback() { ensureHaForm().then(() => this._render()); }
 
@@ -1820,7 +1854,7 @@ class WindowCoverCardEditor extends HTMLElement {
     f.hass = this._hass; f.data = data; f.schema = schema;
     f.computeLabel = s => this._t[s.name] || s.label || s.name;
     f.computeHelper = s => this._t[`${s.name}_help`];
-    f.addEventListener("value-changed", ev => { ev.stopPropagation(); onChange(ev.detail.value); });
+    f.addEventListener("value-changed", ev => { ev.stopPropagation(); onChange(/** @type {CustomEvent} */ (ev).detail.value); });
     return f;
   }
 
@@ -2012,6 +2046,7 @@ class WindowCoverCardEditor extends HTMLElement {
     box.innerHTML = `<div class="button-tools"><button data-button-act="up" ${j === 0 ? "disabled" : ""}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
       <button data-button-act="down" ${j === r.buttons.length - 1 ? "disabled" : ""}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
       <button data-button-act="del"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
+    /** @type {any[]} ha-form schema */
     const schema = [
       { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] },
       { name: "btype", selector: { select: { mode: "dropdown", options: [
