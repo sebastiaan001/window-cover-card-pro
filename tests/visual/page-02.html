@@ -8,8 +8,8 @@ for(const [n,e,w] of cases){
  const st=(id,p)=>({entity_id:id,state:"open",attributes:{current_position:p}});
  const hass={language:"nl",locale:{language:"nl"},states:{"cover.b":st("cover.b",45),"cover.t":st("cover.t",100),
   "sun.sun":{state:"x",attributes:{elevation:e}},"weather.home":{state:w,attributes:{}}},callService(){}};
- const c=document.createElement("tdbu-blind-card-plus");
- c.setConfig({type:"custom:tdbu-blind-card-plus",weather:"weather.home",fabric_color:"#d9d9d6",rail_color:"#151515",frame_color:"#151515",fabric_opacity:70,
+ const c=document.createElement("window-cover-card-pro");
+ c.setConfig({type:"custom:window-cover-card-pro",weather:"weather.home",fabric_color:"#d9d9d6",rail_color:"#151515",frame_color:"#151515",fabric_opacity:70,
   rooms:[{name:n,bottom:"cover.b",top:"cover.t",buttons:[]}]});
  document.body.appendChild(c);c.hass=hass;}
 </script></body></html>

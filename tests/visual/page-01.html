@@ -8,8 +8,8 @@ const st=(id,p,extra={})=>({entity_id:id,state:"open",attributes:{current_positi
 const hass={language:"nl",locale:{language:"nl"},states:{
 "cover.a_b":st("cover.a_b",40),"cover.a_t":st("cover.a_t",100),
 "cover.b_b":st("cover.b_b",60),"cover.b_t":st("cover.b_t",80)},callService(){}};
-const c=document.createElement("tdbu-blind-card-plus");
-c.setConfig({type:"custom:tdbu-blind-card-plus",fabric_color:"#d9d9d6",rail_color:"#151515",fabric_opacity:70,frame_color:"#151515",rooms:[
+const c=document.createElement("window-cover-card-pro");
+c.setConfig({type:"custom:window-cover-card-pro",fabric_color:"#d9d9d6",rail_color:"#151515",fabric_opacity:70,frame_color:"#151515",rooms:[
  {name:"Woonkamer",bottom:"cover.a_b",top:"cover.a_t"},
  {name:"Slaapkamer",bottom:"cover.b_b",top:"cover.b_t",fabric_color:"#3b4a6b",rail_color:"#ffffff",fabric_opacity:100}]});
 document.getElementById("w").appendChild(c);c.hass=hass;

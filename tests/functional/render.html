@@ -3,8 +3,8 @@
 <script>
 // Rendering: every type, statuses, buttons, labels, and the drops mask.
 T.run(async () => {
-  T.ok("both element names are registered", customElements.get("window-cover-card-pro") && customElements.get("tdbu-blind-card-plus")
-    && customElements.get("window-cover-card-pro-editor") && customElements.get("tdbu-blind-card-plus-editor"));
+  T.ok("card and editor are registered", customElements.get("window-cover-card-pro") && customElements.get("window-cover-card-pro-editor"));
+  T.ok("the old name is gone (2.0.4)", !customElements.get("tdbu-blind-card-plus") && !customElements.get("tdbu-blind-card-plus-editor"));
   const hass = fakeHass([
     S("cover.t", { current_position: 100 }), S("cover.b", { current_position: 40 }),
     S("cover.r", { current_position: 30 }), S("cover.sh", { current_position: 0 }),
