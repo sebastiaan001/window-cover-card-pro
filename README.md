@@ -623,6 +623,11 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 
 ## Changelog
 
+### 2.0.1
+
+- Fix: a top rail that is all the way up now sits right against the headrail, like the real blind, instead of a frame's edge lower with a strip of fabric in between. It slides there smoothly over the first few percent. With a test.
+- The README screenshots are retaken with this fix.
+
 ### 2.0.0
 
 The first stable 2.0. Everything from 1.x keeps working: there is nothing to change in your cards.
