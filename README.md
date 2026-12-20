@@ -263,7 +263,7 @@ rooms:
 
 ![A wide window with a narrow pane on each side, patio doors behind one curtain, and a square window with two panes](images/shapes.png)
 
-Windows with frosted glass at the bottom get `frosted_glass`: the height in % from the bottom, with a bar above it. A window that runs down to the floor has no sill: `sill: false`. A ventilation grille at the top of a pane: `vent` with the pane numbers counted from the left (`2`, `"1,2"`), or `true` for every pane.
+Windows with frosted glass at the bottom get `frosted_glass`: the height in % from the bottom, with a bar above it. A window that runs down to the floor has no sill: `sill: false`. A blind mounted in front of the frame, wider than the window, gets `mount: front`: the fabric covers the frame and the cords run along its outer edges. The default, `inside`, hangs it inside the window opening. A ventilation grille at the top of a pane: `vent` with the pane numbers counted from the left (`2`, `"1,2"`), or `true` for every pane.
 
 ```yaml
 type: custom:window-cover-card-pro
@@ -272,13 +272,14 @@ window_panes: 2
 frosted_glass: 30
 sill: false
 vent: 2
+mount: front
 rooms:
   - name: Garden doors
     top: cover.garden_doors_top
     bottom: cover.garden_doors_bottom
 ```
 
-In the editor: **Look → Window shape**, **Panes of glass**, **Frosted glass at the bottom**, **Ventilation grille** and **Window sill**, or the window shape and panes in a room. A room with two blinds (left and right) already has a pane per blind, so `window_panes` isn't used there.
+In the editor: **Look → Window shape**, **Panes of glass**, **Blind hangs**, **Frosted glass at the bottom**, **Ventilation grille** and **Window sill**, or the window shape and panes in a room. A room with two blinds (left and right) already has a pane per blind, so `window_panes` isn't used there.
 
 ### The sky and the weather
 
@@ -358,6 +359,7 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `window_ratio` | string | `tall` | Shape of the window: `tall`, `square`, `landscape` (4:3), `wide` (2:1), or width:height such as `3:4`. Each room can set its own |
 | `frosted_glass` | number | `0` | 2.0 beta: frosted glass at the bottom of the window, in % of its height, with a bar above it. Each room can set its own |
 | `vent` | number / string / list / boolean | – | 2.0 beta: panes with a ventilation grille at the top, counted from the left (`2`, `"1,2"`, `[1, 2]`), or `true` for all. Each room can set its own; not used for a room with two blinds |
+| `mount` | string | `inside` | 2.0 beta: `inside` (in the window opening) or `front` (in front of the frame, as wide as the headrail, with the cords along its outer edges). Not for shutters, awnings and skylights. Each room can set its own |
 | `sill` | boolean | `true` | 2.0 beta: the window sill. `false` for a window down to the floor. Each room can set its own |
 | `window_panes` | number / string / list | `1` | Panes of glass behind one blind: a number of equal panes, or widths such as `"1:2:1"` or `[1, 2, 1]` (up to 6). Each room can set its own; not used for a room with two blinds |
 | `cords` | boolean | `true` for pleated | Cords with small weights next to the fabric. Each room can set its own |
@@ -568,10 +570,11 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 
 - **Frosted glass**: `frosted_glass` draws frosted glass at the bottom of the window, as a % of its height, with a bar (transom) above it. Drops still show on it, and the blind hangs in front of it.
 - **No sill**: `sill: false` for a window that runs down to the floor. A skylight has none by default.
+- **In front of the frame**: `mount: front` hangs the blind in front of the frame, as wide as the headrail, with its cords along the outer edges. `inside` (the default) keeps it in the window opening.
 - **Ventilation grille**: `vent` puts a grille at the top of the panes you name (`2`, `"1,2"`), or of every pane (`true`).
-- All three in the editor under **Look**, in all 11 languages, and for the whole card or per room.
+- All four in the editor under **Look**, in all 11 languages, and for the whole card or per room.
 - Fix: with `window_panes` and the realistic frame, each sash was a few pixels too wide, so the outer edge of the last pane fell outside the window and a strip of glass showed without a frame. (Since 1.18.0.)
-- Tests for all three.
+- Tests for all four.
 
 ### 2.0.0-beta.1
 

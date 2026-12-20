@@ -28,6 +28,10 @@ T.run(async () => {
   T.eq("defaults leave no keys", ["window_ratio" in last(), "window_panes" in last()], [false, false]);
   send(F(0), { frosted_glass: 30, sill: false });
   T.eq("frosted glass and no sill", [last().frosted_glass, last().sill], [30, false]);
+  send(F(0), { mount: "front" });
+  T.eq("mount in front of the frame", last().mount, "front");
+  send(F(0), { mount: "inside" });
+  T.eq("inside the opening is the default", "mount" in last(), false);
   send(F(0), { vent: "2" });
   T.eq("vent stored as a number", last().vent, 2);
   send(F(0), { vent: "" });

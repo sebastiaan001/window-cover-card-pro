@@ -80,5 +80,13 @@ T.run(async () => {
   T.ok("grille in the right pane", parseFloat(vt.shadowRoot.querySelector(".vent").style.left.replace("calc(", "")) >= 50, vt.shadowRoot.querySelector(".vent").style.left);
   const va = mount({ rooms: [{ name: "a", bottom: "cover.b", window_panes: 3, vent: true }] }, hass);
   T.eq("grilles in all panes", va.shadowRoot.querySelectorAll(".vent").length, 3);
+  // A blind in front of the frame: the fabric and cords hang in a layer over the whole frame.
+  const mf = mount({ mount: "front", rooms: [{ name: "m", top: "cover.t", bottom: "cover.b" }] }, hass);
+  T.ok("fabric in front of the frame", mf.shadowRoot.querySelector(".front-blind [data-fabric]"));
+  T.ok("cords along the outer edges", mf.shadowRoot.querySelector(".front-blind .cords"));
+  T.eq("no fabric inside the pane", mf.shadowRoot.querySelectorAll(".pane [data-fabric]").length, 0);
+  T.eq("front position follows the blind", mf.shadowRoot.querySelector(".front-blind [data-fabric]").style.height, "60%");
+  const ms = mount({ mount: "front", rooms: [{ name: "s", bottom: "cover.sh", blind_type: "shutter" }] }, hass);
+  T.eq("a shutter ignores mount: front", ms.shadowRoot.querySelectorAll(".front-blind").length, 0);
 });
 </script></body></html>
