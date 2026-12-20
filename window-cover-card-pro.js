@@ -17,7 +17,7 @@
  * `invert_top: false` for the whole card or per room.
  */
 
-const CARD_VERSION = "2.0.0";
+const CARD_VERSION = "2.0.1";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;
 const KEY_MS = 600;           // send the arrow keys' position this long after the last press    // keep showing a position we sent until the blind reports it

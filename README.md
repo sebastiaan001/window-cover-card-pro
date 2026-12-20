@@ -623,6 +623,11 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 
 ## Changelog
 
+### 2.0.1
+
+- Fix: a top rail that is all the way up now sits right against the headrail, like the real blind, instead of a frame's edge lower with a strip of fabric in between. It slides there smoothly over the first few percent. With a test.
+- The README screenshots are retaken with this fix.
+
 ### 2.0.0
 
 The first stable 2.0. Everything from 1.x keeps working: there is nothing to change in your cards.
@@ -642,7 +647,6 @@ See [New in 2.0](https://github.com/sebastiaan001/window-cover-card-pro#new-in-2
 **Since 2.0.0-beta.4**
 
 - **Renamed: `ceiling` and `floor` are now `to_ceiling` and `to_floor`.** A room's `floor` already names the storey it is grouped under, so a room with `floor: true` got a heading "true" and the editor showed the wrong label for **Floor**. If you tried them in beta.3 or beta.4, rename them in your card.
-- Fix: a top rail that is all the way up now sits right against the headrail, like the real one, instead of a strip of fabric below it.
 - Editor: **In front of the frame** is short enough for a phone, and **Wall around the window**, **Up to the ceiling** and **Down to the floor** got a line of explanation, in all 11 languages.
 - New screenshots for the README, all taken in Home Assistant with 2.0, and a screenshot of the wall.
 - Tested every type in Home Assistant: buttons, keys, tapping, the door lock and All down with a script that leaves out the blind behind an open door.
