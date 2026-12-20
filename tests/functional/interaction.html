@@ -16,8 +16,10 @@ T.run(async () => {
   const last = () => hass.calls[hass.calls.length - 1];
   // Keyboard
   key(rooms[2].querySelector("[data-grip]"), "End");
+  await wait(700);
   T.eq("awning End = fully extended", [last().entity_id, last().position], ["cover.aw", 100]);
   key(rooms[1].querySelector("[data-grip]"), "ArrowRight");
+  await wait(700);
   T.eq("curtain ArrowRight closes a little", [last().entity_id, last().position], ["cover.c", 87]);
   // Tapping
   await wait(50);
@@ -42,8 +44,47 @@ T.run(async () => {
   const bad = fakeHass(states(), { fail: true });
   const c2 = mount({ rooms: [{ name: "x", top: "cover.t", bottom: "cover.b" }] }, bad);
   key(c2.shadowRoot.querySelectorAll("[data-grip]")[1], "End");
-  await wait(100);
+  await wait(800);
   T.eq("refused command: back to the real position", c2.shadowRoot.querySelector("[data-state]").textContent, "Up");
+  const kh = fakeHass(states());
+  const kc = mount({ rooms: [{ name: "K", top: "cover.t", bottom: "cover.b" }] }, kh);
+  const kr = [...kc.shadowRoot.querySelectorAll(".room")], klast = () => kh.calls[kh.calls.length - 1];
+  // Holding an arrow key: the presses add up and the blind gets one command, after the last press.
+  const k0 = kh.calls.length, g0 = kr[0].querySelectorAll("[data-grip]")[1];
+  for (let i = 0; i < 6; i++) key(g0, "ArrowDown");
+  T.eq("no command while pressing", kh.calls.length, k0);
+  T.eq("the rail already follows the keys", kr[0].querySelector("[data-fabric]").style.height, "38%");
+  await wait(700);
+  T.eq("one command for six presses", kh.calls.length - k0, 1);
+  T.eq("with the position of all six", [klast().entity_id, klast().position], ["cover.b", 62]);
+  // A door sensor that can't be reached counts as an open door.
+  const hu = fakeHass([S("cover.d", { current_position: 100 }), S("binary_sensor.door", {}, "unavailable")]);
+  const cu = mount({ rooms: [{ name: "u", bottom: "cover.d", door: "binary_sensor.door" }] }, hu);
+  cu.shadowRoot.querySelectorAll(".btn")[2].click();
+  T.eq("unreachable door sensor blocks Down", hu.calls.length, 0);
+  T.eq("and says why", cu.shadowRoot.querySelector("[data-msg]").textContent, "The door sensor can't be reached, so the blind won't go down");
+  T.eq("pill: sensor unreachable", cu.shadowRoot.querySelector("[data-door]").textContent.trim(), "Door sensor unreachable");
+  const hm = fakeHass([S("cover.d", { current_position: 100 })]);
+  const cm = mount({ rooms: [{ name: "m", bottom: "cover.d", door: "binary_sensor.typo" }] }, hm);
+  cm.shadowRoot.querySelectorAll(".btn")[2].click();
+  T.eq("a missing door sensor blocks Down too", hm.calls.length, 0);
+  // All down with a door open: a second tap first, and the script gets the covers to leave out.
+  const ha = fakeHass(states());
+  const ca = mount({ all_down: "script.all_down", all_up: "script.all_up", rooms: [
+    { name: "TDBU", top: "cover.t", bottom: "cover.b" }, { name: "Door", bottom: "cover.d", door: "binary_sensor.door" }] }, ha);
+  const allDown = ca.shadowRoot.querySelector('[data-all="down"]');
+  allDown.click();
+  T.eq("door open: no All down on the first tap", ha.calls.length, 0);
+  T.eq("asks for a second tap", ca.shadowRoot.querySelector("[data-house-msg]").textContent, "Door open: Door. Tap again to lower everything anyway");
+  allDown.click();
+  T.eq("second tap runs the script with skip", [ha.calls.length, ha.calls[0].entity_id, JSON.stringify(ha.calls[0].variables)], [1, "script.all_down", '{"skip":["cover.d"]}']);
+  T.eq("and says what happens", ca.shadowRoot.querySelector("[data-house-msg]").textContent, "All blinds are going down, door open: Door");
+  ca.shadowRoot.querySelector('[data-all="up"]').click();
+  T.eq("All up needs no second tap, and no skip", [ha.calls.length, ha.calls[1].service, "variables" in ha.calls[1]], [2, "turn_on", false]);
+  const hs = fakeHass(states());
+  const cs = mount({ all_down: "scene.all_down", rooms: [{ name: "Door", bottom: "cover.d", door: "binary_sensor.door" }, { name: "x", bottom: "cover.b" }] }, hs);
+  cs.shadowRoot.querySelector('[data-all="down"]').click(); cs.shadowRoot.querySelector('[data-all="down"]').click();
+  T.eq("a scene gets no skip field", [hs.calls.length, hs.calls[0].domain, Object.keys(hs.calls[0]).includes("variables")], [1, "scene", false]);
   // tap_to_move: false
   const c3 = mount({ tap_to_move: false, rooms: [{ name: "y", bottom: "cover.b" }] }, hass);
   const m = hass.calls.length;

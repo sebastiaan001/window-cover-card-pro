@@ -17,9 +17,10 @@
  * `invert_top: false` for the whole card or per room.
  */
 
-const CARD_VERSION = "2.0.0-beta.3";
+const CARD_VERSION = "2.0.0-beta.4";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
-const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
+const PENDING_MS = 90000;
+const KEY_MS = 600;           // send the arrow keys' position this long after the last press    // keep showing a position we sent until the blind reports it
 const MOVING_MS = 120000;    // "Moving…" only while the blind has sent an update this recently
 // invert_top is on unless the card sets it to false (MotionBlinds counts the top rail from the bottom).
 const invertTopDefault = c => c.invert_top !== undefined ? !!c.invert_top : true;
@@ -35,7 +36,8 @@ const CARD_STRINGS = {
     house: "Whole house", allUp: "All up", allDown: "All down", more: "More",
     roomsDown: (n, t) => `${n} of ${t} rooms down`, doorOpenList: l => `door open: ${l}`,
     doorOpen: "Door open", doorBlocked: "The door is open, so the blind won't go down",
-    skipped: l => `Skipped because the door is open: ${l}`, allGoingUp: "All blinds are going up",
+    doorUnknown: "Door sensor unreachable", doorUnknownBlocked: "The door sensor can't be reached, so the blind won't go down",
+    confirmAllDown: l => `Door open: ${l}. Tap again to lower everything anyway`, allDownDoor: l => `All blinds are going down, door open: ${l}`, allGoingUp: "All blinds are going up",
     allGoingDown: "All blinds are going down", started: n => `${n} started`,
     both: "Both", left: "Left", right: "Right", topRail: "Top rail", bottomRail: "Bottom rail",
     covered: p => `${p}% covered`, down: "Down", up: "Up", stop: "Stop", isDown: "Down", isUp: "Up", differ: "Left and right are different",
@@ -51,7 +53,8 @@ const CARD_STRINGS = {
     house: "Hele huset", allUp: "Alle op", allDown: "Alle ned", more: "Mere",
     roomsDown: (n, t) => `${n} af ${t} rum nede`, doorOpenList: l => `dør åben: ${l}`,
     doorOpen: "Dør åben", doorBlocked: "Døren står åben, så gardinet kører ikke ned",
-    skipped: l => `Springer over, fordi døren står åben: ${l}`, allGoingUp: "Alle gardiner kører op",
+    doorUnknown: "Dørsensor utilgængelig", doorUnknownBlocked: "Dørsensoren kan ikke nås, så gardinet kører ikke ned",
+    confirmAllDown: l => `Dør åben: ${l}. Tryk igen for at køre alt ned alligevel`, allDownDoor: l => `Alle gardiner kører ned, dør åben: ${l}`, allGoingUp: "Alle gardiner kører op",
     allGoingDown: "Alle gardiner kører ned", started: n => `${n} er sat i gang`,
     both: "Begge", left: "Venstre", right: "Højre", topRail: "Øverste skinne", bottomRail: "Nederste skinne",
     covered: p => `${p} % dækket`, down: "Ned", up: "Op", stop: "Stop", isDown: "Nede", isUp: "Oppe", differ: "Venstre og højre står forskelligt",
@@ -67,7 +70,8 @@ const CARD_STRINGS = {
     house: "Hele huis", allUp: "Alles omhoog", allDown: "Alles omlaag", more: "Meer",
     roomsDown: (n, t) => `${n} van ${t} kamers dicht`, doorOpenList: l => `deur open: ${l}`,
     doorOpen: "Deur open", doorBlocked: "De deur staat open, dus het gordijn gaat niet omlaag",
-    skipped: l => `Overgeslagen omdat de deur openstaat: ${l}`, allGoingUp: "Alle gordijnen gaan omhoog",
+    doorUnknown: "Deursensor onbereikbaar", doorUnknownBlocked: "De deursensor is niet bereikbaar, dus het gordijn gaat niet omlaag",
+    confirmAllDown: l => `Deur open: ${l}. Tik nog eens om toch alles te laten zakken`, allDownDoor: l => `Alles gaat omlaag, deur open: ${l}`, allGoingUp: "Alle gordijnen gaan omhoog",
     allGoingDown: "Alle gordijnen gaan omlaag", started: n => `${n} gestart`,
     both: "Beide", left: "Links", right: "Rechts", topRail: "Bovenrail", bottomRail: "Onderrail",
     covered: p => `${p}% bedekt`, down: "Omlaag", up: "Omhoog", stop: "Stop", isDown: "Dicht", isUp: "Open", differ: "Links en rechts staan verschillend",
@@ -83,7 +87,8 @@ const CARD_STRINGS = {
     house: "Ganzes Haus", allUp: "Alle hoch", allDown: "Alle runter", more: "Mehr",
     roomsDown: (n, t) => `${n} von ${t} Räumen unten`, doorOpenList: l => `Tür offen: ${l}`,
     doorOpen: "Tür offen", doorBlocked: "Die Tür ist offen, daher fährt das Plissee nicht runter",
-    skipped: l => `Übersprungen, weil die Tür offen ist: ${l}`, allGoingUp: "Alle Plissees fahren hoch",
+    doorUnknown: "Türsensor nicht erreichbar", doorUnknownBlocked: "Der Türsensor ist nicht erreichbar, daher fährt das Plissee nicht runter",
+    confirmAllDown: l => `Tür offen: ${l}. Nochmals tippen, um trotzdem alles herunterzufahren`, allDownDoor: l => `Alle fahren runter, Tür offen: ${l}`, allGoingUp: "Alle Plissees fahren hoch",
     allGoingDown: "Alle Plissees fahren runter", started: n => `${n} gestartet`,
     both: "Beide", left: "Links", right: "Rechts", topRail: "Obere Schiene", bottomRail: "Untere Schiene",
     covered: p => `${p} % bedeckt`, down: "Runter", up: "Hoch", stop: "Stopp", isDown: "Unten", isUp: "Oben", differ: "Links und rechts stehen unterschiedlich",
@@ -99,7 +104,8 @@ const CARD_STRINGS = {
     house: "Toute la maison", allUp: "Tout monter", allDown: "Tout descendre", more: "Plus",
     roomsDown: (n, t) => `${n} pièces sur ${t} fermées`, doorOpenList: l => `porte ouverte : ${l}`,
     doorOpen: "Porte ouverte", doorBlocked: "La porte est ouverte, le store ne descendra pas",
-    skipped: l => `Ignoré car la porte est ouverte : ${l}`, allGoingUp: "Tous les stores montent",
+    doorUnknown: "Capteur de porte injoignable", doorUnknownBlocked: "Le capteur de porte est injoignable, le store ne descendra pas",
+    confirmAllDown: l => `Porte ouverte : ${l}. Touchez encore pour tout descendre quand même`, allDownDoor: l => `Tous les stores descendent, porte ouverte : ${l}`, allGoingUp: "Tous les stores montent",
     allGoingDown: "Tous les stores descendent", started: n => `${n} lancé(s)`,
     both: "Les deux", left: "Gauche", right: "Droite", topRail: "Rail du haut", bottomRail: "Rail du bas",
     covered: p => `${p} % couvert`, down: "Descendre", up: "Monter", stop: "Stop", isDown: "Fermé", isUp: "Ouvert", differ: "Gauche et droite sont différents",
@@ -115,7 +121,8 @@ const CARD_STRINGS = {
     house: "Toda la casa", allUp: "Subir todo", allDown: "Bajar todo", more: "Más",
     roomsDown: (n, t) => `${n} de ${t} habitaciones bajadas`, doorOpenList: l => `puerta abierta: ${l}`,
     doorOpen: "Puerta abierta", doorBlocked: "La puerta está abierta, así que el estor no bajará",
-    skipped: l => `Omitido porque la puerta está abierta: ${l}`, allGoingUp: "Todos los estores suben",
+    doorUnknown: "Sensor de puerta inaccesible", doorUnknownBlocked: "El sensor de la puerta no responde, así que el estor no bajará",
+    confirmAllDown: l => `Puerta abierta: ${l}. Toca otra vez para bajar todo igualmente`, allDownDoor: l => `Todos los estores bajan, puerta abierta: ${l}`, allGoingUp: "Todos los estores suben",
     allGoingDown: "Todos los estores bajan", started: n => `${n} iniciado(s)`,
     both: "Ambos", left: "Izquierda", right: "Derecha", topRail: "Riel superior", bottomRail: "Riel inferior",
     covered: p => `${p} % cubierto`, down: "Bajar", up: "Subir", stop: "Parar", isDown: "Bajado", isUp: "Subido", differ: "Izquierda y derecha son distintos",
@@ -131,7 +138,8 @@ const CARD_STRINGS = {
     house: "Tutta la casa", allUp: "Alza tutto", allDown: "Abbassa tutto", more: "Altro",
     roomsDown: (n, t) => `${n} di ${t} stanze abbassate`, doorOpenList: l => `porta aperta: ${l}`,
     doorOpen: "Porta aperta", doorBlocked: "La porta è aperta, quindi la tenda non scende",
-    skipped: l => `Saltato perché la porta è aperta: ${l}`, allGoingUp: "Tutte le tende salgono",
+    doorUnknown: "Sensore porta non raggiungibile", doorUnknownBlocked: "Il sensore della porta non è raggiungibile, quindi la tenda non scende",
+    confirmAllDown: l => `Porta aperta: ${l}. Tocca di nuovo per abbassare comunque tutto`, allDownDoor: l => `Tutte le tende scendono, porta aperta: ${l}`, allGoingUp: "Tutte le tende salgono",
     allGoingDown: "Tutte le tende scendono", started: n => `${n} avviato/i`,
     both: "Entrambe", left: "Sinistra", right: "Destra", topRail: "Binario superiore", bottomRail: "Binario inferiore",
     covered: p => `${p}% coperto`, down: "Giù", up: "Su", stop: "Stop", isDown: "Abbassata", isUp: "Alzata", differ: "Sinistra e destra sono diverse",
@@ -147,7 +155,8 @@ const CARD_STRINGS = {
     house: "Cały dom", allUp: "Wszystkie w górę", allDown: "Wszystkie w dół", more: "Więcej",
     roomsDown: (n, t) => `${n} z ${t} pomieszczeń opuszczonych`, doorOpenList: l => `drzwi otwarte: ${l}`,
     doorOpen: "Drzwi otwarte", doorBlocked: "Drzwi są otwarte, więc roleta nie zjedzie w dół",
-    skipped: l => `Pominięto, bo drzwi są otwarte: ${l}`, allGoingUp: "Wszystkie rolety jadą w górę",
+    doorUnknown: "Czujnik drzwi niedostępny", doorUnknownBlocked: "Czujnik drzwi jest niedostępny, więc roleta nie zjedzie w dół",
+    confirmAllDown: l => `Drzwi otwarte: ${l}. Dotknij ponownie, aby mimo to opuścić wszystko`, allDownDoor: l => `Wszystkie rolety zjeżdżają, drzwi otwarte: ${l}`, allGoingUp: "Wszystkie rolety jadą w górę",
     allGoingDown: "Wszystkie rolety jadą w dół", started: n => `Uruchomiono: ${n}`,
     both: "Obie", left: "Lewa", right: "Prawa", topRail: "Górna listwa", bottomRail: "Dolna listwa",
     covered: p => `${p}% zasłonięte`, down: "W dół", up: "W górę", stop: "Stop", isDown: "Opuszczona", isUp: "Podniesiona", differ: "Lewa i prawa są ustawione różnie",
@@ -163,7 +172,8 @@ const CARD_STRINGS = {
     house: "Hela huset", allUp: "Alla upp", allDown: "Alla ner", more: "Mer",
     roomsDown: (n, t) => `${n} av ${t} rum nere`, doorOpenList: l => `dörr öppen: ${l}`,
     doorOpen: "Dörr öppen", doorBlocked: "Dörren är öppen, så gardinen åker inte ner",
-    skipped: l => `Hoppades över eftersom dörren är öppen: ${l}`, allGoingUp: "Alla gardiner åker upp",
+    doorUnknown: "Dörrsensor onåbar", doorUnknownBlocked: "Dörrsensorn går inte att nå, så gardinen åker inte ner",
+    confirmAllDown: l => `Dörr öppen: ${l}. Tryck igen för att ändå sänka allt`, allDownDoor: l => `Alla gardiner åker ner, dörr öppen: ${l}`, allGoingUp: "Alla gardiner åker upp",
     allGoingDown: "Alla gardiner åker ner", started: n => `${n} startade`,
     both: "Båda", left: "Vänster", right: "Höger", topRail: "Övre skena", bottomRail: "Nedre skena",
     covered: p => `${p} % täckt`, down: "Ner", up: "Upp", stop: "Stopp", isDown: "Nere", isUp: "Uppe", differ: "Vänster och höger står olika",
@@ -179,7 +189,8 @@ const CARD_STRINGS = {
     house: "Hele huset", allUp: "Alle opp", allDown: "Alle ned", more: "Mer",
     roomsDown: (n, t) => `${n} av ${t} rom nede`, doorOpenList: l => `dør åpen: ${l}`,
     doorOpen: "Dør åpen", doorBlocked: "Døren er åpen, så gardinen kjører ikke ned",
-    skipped: l => `Hoppet over fordi døren er åpen: ${l}`, allGoingUp: "Alle gardiner kjører opp",
+    doorUnknown: "Dørsensor utilgjengelig", doorUnknownBlocked: "Dørsensoren kan ikke nås, så gardinen kjører ikke ned",
+    confirmAllDown: l => `Dør åpen: ${l}. Trykk igjen for å kjøre alt ned likevel`, allDownDoor: l => `Alle gardiner kjører ned, dør åpen: ${l}`, allGoingUp: "Alle gardiner kjører opp",
     allGoingDown: "Alle gardiner kjører ned", started: n => `${n} startet`,
     both: "Begge", left: "Venstre", right: "Høyre", topRail: "Øvre skinne", bottomRail: "Nedre skinne",
     covered: p => `${p} % dekket`, down: "Ned", up: "Opp", stop: "Stopp", isDown: "Nede", isUp: "Oppe", differ: "Venstre og høyre står forskjellig",
@@ -195,7 +206,8 @@ const CARD_STRINGS = {
     house: "Casa inteira", allUp: "Subir tudo", allDown: "Descer tudo", more: "Mais",
     roomsDown: (n, t) => `${n} de ${t} divisões em baixo`, doorOpenList: l => `porta aberta: ${l}`,
     doorOpen: "Porta aberta", doorBlocked: "A porta está aberta, por isso a persiana não desce",
-    skipped: l => `Ignorado porque a porta está aberta: ${l}`, allGoingUp: "Todas as persianas a subir",
+    doorUnknown: "Sensor da porta inacessível", doorUnknownBlocked: "O sensor da porta não está acessível, por isso a persiana não desce",
+    confirmAllDown: l => `Porta aberta: ${l}. Toque novamente para baixar tudo na mesma`, allDownDoor: l => `Todas as persianas descem, porta aberta: ${l}`, allGoingUp: "Todas as persianas a subir",
     allGoingDown: "Todas as persianas a descer", started: n => `${n} iniciado(s)`,
     both: "Ambas", left: "Esquerda", right: "Direita", topRail: "Calha superior", bottomRail: "Calha inferior",
     covered: p => `${p}% coberto`, down: "Descer", up: "Subir", stop: "Parar", isDown: "Em baixo", isUp: "Em cima", differ: "Esquerda e direita estão diferentes",
@@ -384,6 +396,16 @@ const colorStyle = (card, room) => COLOR_KEYS.map(([k, css]) => {
 // The drops mask uses --wcc-drops-top/--wcc-drops-bottom; registered as percentages they can animate along with the fabric.
 for (const name of ["--wcc-drops-top", "--wcc-drops-bottom"]) { try { CSS.registerProperty({ name, syntax: "<percentage>", inherits: false, initialValue: "0%" }); } catch (_) { /* already registered or not supported */ } }
 
+// One stylesheet per kind of element (card, editor), parsed once and shared by every card on the
+// dashboard, instead of a <style> copy parsed again by each card on each build. Old browsers get the copy.
+const styleFor = (root, cls) => {
+  if (cls._sheet === undefined) {
+    try { const sh = new CSSStyleSheet(); sh.replaceSync(cls.css); cls._sheet = sh; } catch (e) { cls._sheet = null; }
+  }
+  if (!cls._sheet || !("adoptedStyleSheets" in root)) return `<style>${cls.css}</style>`;
+  if (root.adoptedStyleSheets[0] !== cls._sheet) root.adoptedStyleSheets = [cls._sheet];
+  return "";
+};
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
 class WindowCoverCard extends HTMLElement {
@@ -448,8 +470,13 @@ class WindowCoverCard extends HTMLElement {
     const old = this._hass;
     this._hass = hass;
     if (!this._config) return;
-    if (!this._built || (old && old.language !== hass.language) || this._tiltSig() !== this._sig) { this._build(); this._update(); return; }
-    if (!old || this._ents.some(e => old.states[e] !== hass.states[e])) this._update();
+    if (!this._built || !old) { this._build(); this._update(); return; }
+    // Home Assistant hands every card a new hass on every state change in the house. Stop here, as
+    // cheaply as possible, unless the language or one of this card's own entities changed.
+    const lang = old.language !== hass.language;
+    if (!lang && !this._ents.some(e => old.states[e] !== hass.states[e])) return;
+    if (lang || this._tiltSig() !== this._sig) { this._build(); this._update(); return; }
+    this._update();
   }
 
   // Stop timers and the resize observer when the card leaves the page (e.g. switching dashboards).
@@ -459,6 +486,7 @@ class WindowCoverCard extends HTMLElement {
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
     if (this._outside) document.removeEventListener("click", this._outside, true);
     this._drag = null;
+    this._flushKeys(); // a position you were still choosing with the keys still goes out
   }
   connectedCallback() {
     // Close the ⋯ menu on a click anywhere outside the card.
@@ -467,7 +495,9 @@ class WindowCoverCard extends HTMLElement {
       const mn = this.shadowRoot && this.shadowRoot.querySelector(".menu"); if (mn) mn.hidden = true;
     });
     document.addEventListener("click", this._outside, true);
-    if (this._built && this._hass) { this._build(); this._update(); }
+    // Back on the page (e.g. switching dashboards): the DOM is still there, so only watch its size
+    // again and bring the positions up to date, instead of building the whole card again.
+    if (this._built && this._hass) { this._observe(); this._update(); }
   }
 
   _tiltSig() { return this._rooms.map(r => this._tiltOnly(r) ? 1 : 0).join(""); }
@@ -547,7 +577,7 @@ class WindowCoverCard extends HTMLElement {
       return `<ha-card class="room" data-room="${r.id}"${cs ? ` style="${esc(cs)}"` : ""}>
         <div class="head"><div class="icon"><ha-icon icon="${esc(k.icon || "mdi:blinds-horizontal")}"></ha-icon></div>
           <div class="title"><div class="name">${esc(this._roomName(r))}</div><div class="state" data-state="${r.id}"></div></div>
-          <span class="pill" data-door="${r.id}" hidden><ha-icon icon="mdi:door-open"></ha-icon>${esc(t.doorOpen)}</span>
+          <span class="pill" data-door="${r.id}" hidden><ha-icon icon="mdi:door-open"></ha-icon><span>${esc(t.doorOpen)}</span></span>
           ${r.facing !== null ? `<span class="pill sun" data-sun="${r.id}" hidden><ha-icon icon="mdi:weather-sunny"></ha-icon>${esc(t.sunOn)}</span>` : ""}
           ${r.batteries.length ? `<span class="pill battery" data-battery="${r.id}" hidden><ha-icon icon="mdi:battery-alert-variant-outline"></ha-icon><span></span></span>` : ""}</div>
         <div class="window${wide ? " wrap" : ""}"><div class="column">${frame(r, "all", size.w, size.h)}${r.split ? `<div class="label">${esc(t.both)}</div>` : ""}</div>${minis}</div>
@@ -571,20 +601,23 @@ class WindowCoverCard extends HTMLElement {
       <div class="msg house-msg" data-house-msg></div>`;
     const floors = [];
     this._rooms.forEach(r => { let f = floors.find(x => x.name === r.floor); if (!f) floors.push(f = { name: r.floor, icon: r.cfg.floor_icon, rooms: [] }); f.rooms.push(r); });
-    this.shadowRoot.innerHTML = `<style>${WindowCoverCard.css}</style>${header}
+    this.shadowRoot.innerHTML = `${styleFor(this.shadowRoot, WindowCoverCard)}${header}
       ${floors.map(f => `${f.name ? `<div class="floor"><ha-icon icon="${esc(f.icon || "mdi:stairs")}"></ha-icon>${esc(f.name)}</div>` : ""}
         <div class="rooms${this._single ? " single" : ""}">${f.rooms.map(room).join("")}</div>`).join("")}`;
     // Listeners only once: Home Assistant may call setConfig again (e.g. while editing),
     // and duplicate listeners would send every command twice.
     if (!this._bound) { this._bind(); this._bound = true; }
-    // Hide button icons when the card is too narrow to show the full text (e.g. 4 buttons on a phone).
+    this._observe();
+    this._built = true;
+  }
+  // Hide button icons when the card is too narrow to show the full text (e.g. 4 buttons on a phone).
+  _observe() {
     if (this._ro) this._ro.disconnect();
     this._ro = new ResizeObserver(list => list.forEach(en => {
       const n = en.target.querySelectorAll(".buttons .btn").length;
       en.target.classList.toggle("narrow", en.contentRect.width < n * 86);
     }));
     this.shadowRoot.querySelectorAll(".room").forEach(el => this._ro.observe(el));
-    this._built = true;
   }
 
   _bind() {
@@ -635,7 +668,16 @@ class WindowCoverCard extends HTMLElement {
     if (p.awning) return { t: top, b: Math.max(top + 1, bot) }; // an awning: 100 = extended, all the way down
     return { t: top, b: Math.max(top + 1, 100 - bot) };
   }
-  _doorOpen(r) { const d = r.cfg.door && this._hass && this._hass.states[r.cfg.door]; return !!(d && d.state === "on"); }
+  // The door: "open", "unknown" (sensor missing, unavailable or unknown) or "" (closed / no door).
+  // An unknown door counts as open, so a blind never goes down in front of a door we can't see.
+  _door(r) {
+    if (!r.cfg.door || !this._hass) return "";
+    const d = this._hass.states[r.cfg.door];
+    if (!d || d.state === "unavailable" || d.state === "unknown") return "unknown";
+    return d.state === "on" || d.state === "open" ? "open" : "";
+  }
+  _doorOpen(r) { return !!this._door(r); }
+  _doorMsg(r) { return this._door(r) === "unknown" ? this._t.doorUnknownBlocked : this._t.doorBlocked; }
   // A blind counts as moving while it reports opening/closing AND has sent an update in the last
   // MOVING_MS. Some integrations (e.g. MotionBlinds via Matter) leave a blind on "closing" long
   // after it stopped; without the time limit the card would say "Moving…" until the next command.
@@ -744,11 +786,12 @@ class WindowCoverCard extends HTMLElement {
       }
       const card = root.querySelector(`[data-room="${r.id}"]`);
       if (card) { card.style.setProperty("--drops", drops); if (glass) card.style.setProperty("--glass", glass); }
-      const ps = r.panes.map((p, i) => (this._drag && this._drag.r === r && this._drag.vals[i]) || this._pane(p));
+      const live = (this._drag && this._drag.r === r && this._drag) || (this._kb && this._kb.d.r === r && this._kb.d);
+      const ps = r.panes.map((p, i) => (live && live.vals[i]) || this._pane(p));
       const st = this._status(r, ps);
       if (st === t.isDown || st === t.isClosed || st === t.slatsClosed) down++;
       const door = this._doorOpen(r);
-      if (door) open.push(this._roomName(r));
+      if (this._door(r) === "open") open.push(this._roomName(r));
       const eq = !ps.some(x => !x || Math.abs(x.t - ps[0].t) > 4 || Math.abs(x.b - ps[0].b) > 4);
       const slow = this._travelDur(r);
       root.querySelectorAll(`[data-fabric^="${r.id}|"]`).forEach(f => {
@@ -796,7 +839,13 @@ class WindowCoverCard extends HTMLElement {
       });
       const stEl = root.querySelector(`[data-state="${r.id}"]`);
       if (stEl && !(this._drag && this._drag.r === r)) stEl.textContent = st;
-      const pill = root.querySelector(`[data-door="${r.id}"]`); if (pill) pill.hidden = !door;
+      const pill = root.querySelector(`[data-door="${r.id}"]`);
+      if (pill) {
+        pill.hidden = !door;
+        const unk = this._door(r) === "unknown";
+        pill.querySelector("span").textContent = unk ? t.doorUnknown : t.doorOpen;
+        pill.querySelector("ha-icon").setAttribute("icon", unk ? "mdi:door-closed-lock" : "mdi:door-open");
+      }
       const sunEl = root.querySelector(`[data-sun="${r.id}"]`), sunny = this._sunOn(r);
       if (sunEl) sunEl.hidden = !sunny;
       if (card) card.classList.toggle("sunny", sunny);
@@ -845,6 +894,7 @@ class WindowCoverCard extends HTMLElement {
   }
 
   _onClick(e) {
+    this._flushKeys(); // a button or a tap after the arrow keys: the keys' position goes out first
     const el = this._find(e, "[data-btn],[data-all],[data-menu],[data-menu-item]");
     const mn = this.shadowRoot.querySelector(".menu");
     if (!el) { if (mn) mn.hidden = true; this._tap(e); return; }
@@ -858,15 +908,26 @@ class WindowCoverCard extends HTMLElement {
     }
     if (el.dataset.all) {
       const up = el.dataset.all === "up";
-      this._runEntity(up ? this._config.all_up : this._config.all_down);
+      // The card can't stop your script from lowering a blind in front of an open door. So with a door
+      // open it asks for a second tap first, and hands the script those covers as `skip`, to leave out.
+      const doors = up ? [] : this._rooms.filter(r => r.doorPanes.length && this._doorOpen(r));
+      if (doors.length && !(this._allSure > Date.now())) {
+        this._allSure = Date.now() + 5000;
+        this._say("house", t.confirmAllDown(doors.map(r => this._roomName(r)).join(", ")));
+        return;
+      }
+      this._allSure = 0;
+      const ent = up ? this._config.all_up : this._config.all_down;
+      const skip = [...new Set(doors.flatMap(r => r.doorPanes.map(i => r.panes[i].bottom).concat(r.both.bottom)).filter(Boolean))];
+      // Only a script takes variables; a scene, button or automation would refuse an unknown field.
+      this._runEntity(ent, skip.length && String(ent).startsWith("script.") ? { skip } : undefined);
       this._flash(el);
-      const skip = up ? [] : this._rooms.filter(r => this._doorOpen(r)).map(r => this._roomName(r));
-      this._say("house", skip.length ? t.skipped(skip.join(", ")) : (up ? t.allGoingUp : t.allGoingDown));
+      this._say("house", doors.length ? t.allDownDoor(doors.map(r => this._roomName(r)).join(", ")) : (up ? t.allGoingUp : t.allGoingDown));
       return;
     }
     const [rid, i] = el.dataset.btn.split("|");
     const r = this._rooms.find(x => x.id === rid); const b = r.buttons[+i];
-    if (this._doorOpen(r) && this._buttonLowers(r, b)) { this._say(rid, t.doorBlocked); return; }
+    if (this._doorOpen(r) && this._buttonLowers(r, b)) { this._say(rid, this._doorMsg(r)); return; }
     if (b.action === "stop" && this._tiltOnly(r)) {
       this._tiltEnts(r).forEach(ent => this._call("cover", "stop_cover_tilt", { entity_id: ent }));
     } else if (b.action === "stop") {
@@ -931,6 +992,7 @@ class WindowCoverCard extends HTMLElement {
 
   _onDown(e) {
     const g = this._find(e, "[data-grip]"); if (!g) return;
+    this._flushKeys();
     const [rid, tg, w] = g.dataset.grip.split("|");
     const r = this._rooms.find(x => x.id === rid);
     const idx = tg === "all" ? r.panes.map((_, i) => i) : [+tg];
@@ -953,7 +1015,7 @@ class WindowCoverCard extends HTMLElement {
       v = Math.min(100, Math.max(v, ...d.idx.map(i => d.vals[i].t + GAP)));
       if (door.length) {
         const limit = Math.min(...door.map(i => d.start[i].b));
-        if (v > limit) { v = limit; if (!d.blocked) { d.blocked = true; this._say(r.id, this._t.doorBlocked); } }
+        if (v > limit) { v = limit; if (!d.blocked) { d.blocked = true; this._say(r.id, this._doorMsg(r)); } }
       }
       d.idx.forEach(i => { d.vals[i].b = v; });
     }
@@ -992,7 +1054,7 @@ class WindowCoverCard extends HTMLElement {
     else pos = d.vals[i0].b <= Math.max(...d.idx.map(i => d.vals[i].t)) + GAP + 1 ? 100 : Math.round(100 - d.vals[i0].b);
     const key = d.w === "t" ? "top" : "bottom";
     const lower = d.w === "b" && d.idx.some(i => d.vals[i].b > d.start[i].b + 0.5);
-    if (lower && this._doorOpen(r) && r.doorPanes.some(i => d.idx.includes(i))) { this._say(r.id, this._t.doorBlocked); return; }
+    if (lower && this._doorOpen(r) && r.doorPanes.some(i => d.idx.includes(i))) { this._say(r.id, this._doorMsg(r)); return; }
     const targets = d.tg === "all" ? this._targets(r)[key] : [r.panes[i0][key]].filter(Boolean);
     const out = ent => key === "top" ? this._topOut(ent, pos) : pos; // the entity's own scale
     targets.forEach(ent => this._call("cover", "set_cover_position", { entity_id: ent, position: out(ent) }));
@@ -1010,12 +1072,29 @@ class WindowCoverCard extends HTMLElement {
     if (!step) return;
     e.preventDefault();
     const idx = tg === "all" ? r.panes.map((_, i) => i) : [+tg];
-    const cur = r.panes.map(p => this._pane(p)); if (idx.some(i => !cur[i])) return;
-    this._drag = { r, tg, w, idx, rect: null, start: cur.map(x => x && { ...x }), vals: cur.map(x => x && { ...x }), blocked: false };
+    // Key presses on the same handle add up, and the blind gets one command once you stop pressing
+    // (KEY_MS), not one per press: holding an arrow key would otherwise flood the motor with commands.
+    const kb = this._kb && this._kb.grip === t.dataset.grip ? this._kb : null;
+    if (kb) clearTimeout(kb.timer); else this._flushKeys();
+    let d = kb && kb.d;
+    if (!d) {
+      const cur = r.panes.map(p => this._pane(p)); if (idx.some(i => !cur[i])) return;
+      d = { r, tg, w, idx, rect: null, start: cur.map(x => x && { ...x }), vals: cur.map(x => x && { ...x }), blocked: false };
+    }
+    const cur = d.vals;
     // A fully raised bottom rail sits closer to the top rail than GAP: count from GAP, so a small step moves it.
     const base = w === "t" ? Math.min(...idx.map(i => cur[i].t)) : Math.max(...idx.map(i => Math.max(cur[i].b, cur[i].t + GAP)));
+    this._drag = d;
     this._apply(base + step); // _apply keeps the rail inside the window, the gap and the door limit
-    const d = this._drag; this._drag = null; this._send(d); this._update();
+    this._drag = null;
+    this._kb = { grip: t.dataset.grip, d, timer: setTimeout(() => this._flushKeys(), KEY_MS) };
+    this._update();
+  }
+  // Send what the arrow keys gathered.
+  _flushKeys() {
+    const kb = this._kb; if (!kb) return;
+    clearTimeout(kb.timer); this._kb = null;
+    this._send(kb.d); this._update();
   }
 }
 
@@ -1737,7 +1816,7 @@ class WindowCoverCardEditor extends HTMLElement {
     if (!this._config) return;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const t = this._t, c = this._config, root = this.shadowRoot;
-    root.innerHTML = `<style>${WindowCoverCardEditor.css}</style>
+    root.innerHTML = `${styleFor(root, WindowCoverCardEditor)}
       <div class="section"><div class="heading">${esc(t.general)}</div><div data-general></div></div>
       <div class="section"><div class="heading">${esc(t.rooms)}</div><div data-rooms></div>
         <button class="add" data-act="addRoom"><ha-icon icon="mdi:plus"></ha-icon>${esc(t.addRoom)}</button></div>`;

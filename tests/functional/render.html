@@ -97,6 +97,19 @@ T.run(async () => {
   T.eq("wall colour", getComputedStyle(mw.shadowRoot.querySelector(".wall")).getPropertyValue("--wall").trim(), "#b7bdb2");
   const mh = mw.shadowRoot.querySelector(".headrail").getBoundingClientRect().width, mf2 = mw.shadowRoot.querySelector(".front-part .fabric").getBoundingClientRect().width;
   T.eq("headrail as wide as the fabric", Math.round(mh), Math.round(mf2));
+  // Efficiency: one shared stylesheet, no work for other entities, no rebuild when coming back.
+  const e1 = mount({ rooms: [{ name: "e", top: "cover.t", bottom: "cover.b" }] }, hass);
+  const e2 = mount({ rooms: [{ name: "f", top: "cover.t", bottom: "cover.b" }] }, hass);
+  T.ok("cards share one stylesheet", e1.shadowRoot.adoptedStyleSheets.length === 1 && e1.shadowRoot.adoptedStyleSheets[0] === e2.shadowRoot.adoptedStyleSheets[0]);
+  T.eq("no <style> copy per card", e1.shadowRoot.querySelectorAll("style").length, 0);
+  let ups = 0; const realUp = e1._update.bind(e1); e1._update = () => { ups++; realUp(); };
+  e1.hass = { ...hass, states: { ...hass.states, "light.other": S("light.other", {}, "on") } };
+  T.eq("another entity changing: no update", ups, 0);
+  e1.hass = { ...e1._hass, states: { ...e1._hass.states, "cover.b": S("cover.b", { current_position: 10 }) } };
+  T.eq("own entity changing: one update", ups, 1);
+  const fab = e1.shadowRoot.querySelector("[data-fabric]");
+  e1.remove(); document.body.appendChild(e1);
+  T.ok("back on the page without a rebuild", e1.shadowRoot.querySelector("[data-fabric]") === fab);
   const ms = mount({ mount: "front", rooms: [{ name: "s", bottom: "cover.sh", blind_type: "shutter" }] }, hass);
   T.eq("a shutter ignores mount: front", ms.shadowRoot.querySelectorAll(".front-blind").length, 0);
 });
