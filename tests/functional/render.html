@@ -114,6 +114,10 @@ T.run(async () => {
   const mfl = mount({ wall: true, rooms: [{ name: "fl", floor: "Upstairs", to_floor: true, top: "cover.t", bottom: "cover.b" }] }, hass);
   T.eq("storey heading stays the storey", mfl.shadowRoot.querySelector(".floor").textContent.trim(), "Upstairs");
   T.ok("and the wall still reaches the floor", mfl.shadowRoot.querySelector(".wall-floor"));
+  // A top rail all the way up sits right against the headrail.
+  const tr = mount({ rooms: [{ name: "tr", top: "cover.up", bottom: "cover.b" }] }, fakeHass([S("cover.up", { current_position: 100 }), S("cover.b", { current_position: 40 })]));
+  await wait(50);
+  T.eq("top rail against the headrail", Math.round(tr.shadowRoot.querySelector('[data-grip$="|t"] span').getBoundingClientRect().top), Math.round(tr.shadowRoot.querySelector(".headrail").getBoundingClientRect().bottom));
   const ms = mount({ mount: "front", rooms: [{ name: "s", bottom: "cover.sh", blind_type: "shutter" }] }, hass);
   T.eq("a shutter ignores mount: front", ms.shadowRoot.querySelectorAll(".front-blind").length, 0);
 });
