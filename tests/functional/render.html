@@ -86,6 +86,17 @@ T.run(async () => {
   T.ok("cords along the outer edges", mf.shadowRoot.querySelector(".front-blind .cords"));
   T.eq("no fabric inside the pane", mf.shadowRoot.querySelectorAll(".pane [data-fabric]").length, 0);
   T.eq("front position follows the blind", mf.shadowRoot.querySelector(".front-blind [data-fabric]").style.height, "60%");
+  // The blind is one piece over the frame, inside the opening too; the wall with a ceiling and a floor.
+  const mi = mount({ rooms: [{ name: "i", top: "cover.t", bottom: "cover.b" }] }, hass);
+  T.ok("inside: fabric over the whole frame", mi.shadowRoot.querySelector(".inside-blind [data-fabric]"));
+  T.eq("no wall by default", mi.shadowRoot.querySelectorAll(".wall").length, 0);
+  const mw = mount({ wall: true, ceiling: true, floor: true, wall_color: "#b7bdb2", mount: "front", rooms: [{ name: "w", top: "cover.t", bottom: "cover.b" }] }, hass);
+  T.ok("wall around the window", mw.shadowRoot.querySelector(".wall.front .reveal"));
+  T.ok("up to the ceiling", mw.shadowRoot.querySelector(".wall.to-ceiling .wall-ceiling"));
+  T.ok("down to the floor", mw.shadowRoot.querySelector(".wall.to-floor .wall-floor"));
+  T.eq("wall colour", getComputedStyle(mw.shadowRoot.querySelector(".wall")).getPropertyValue("--wall").trim(), "#b7bdb2");
+  const mh = mw.shadowRoot.querySelector(".headrail").getBoundingClientRect().width, mf2 = mw.shadowRoot.querySelector(".front-part .fabric").getBoundingClientRect().width;
+  T.eq("headrail as wide as the fabric", Math.round(mh), Math.round(mf2));
   const ms = mount({ mount: "front", rooms: [{ name: "s", bottom: "cover.sh", blind_type: "shutter" }] }, hass);
   T.eq("a shutter ignores mount: front", ms.shadowRoot.querySelectorAll(".front-blind").length, 0);
 });
