@@ -407,6 +407,9 @@ const styleFor = (root, cls) => {
   if (root.adoptedStyleSheets[0] !== cls._sheet) root.adoptedStyleSheets = [cls._sheet];
   return "";
 };
+// A top rail that is (nearly) all the way up sits right against the headrail, over the top of the
+// frame, the way the real one does: it rises by the frame's top edge over the first few percent.
+const topRail = t => t >= 3 ? `${t}%` : `calc(${t}% - ${((3 - t) / 3).toFixed(3)} * (var(--frame-top,4px) - 1px))`;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
 class WindowCoverCard extends HTMLElement {
@@ -814,7 +817,7 @@ class WindowCoverCard extends HTMLElement {
       root.querySelectorAll(`[data-rail^="${r.id}|"]`).forEach(l => {
         const [, i, w] = l.dataset.rail.split("|"); const x = ps[+i];
         l.hidden = eq || !x || (w === "b" && !r.panes[+i].bottom); // no bottom rail on a top-down blind
-        if (x) { this._ease(l, [x.t, x.b], slow); l.style.top = `calc(${w === "t" ? x.t : x.b}% - ${w === "t" ? 0 : 3}px)`; }
+        if (x) { this._ease(l, [x.t, x.b], slow); l.style.top = w === "t" ? topRail(x.t) : `calc(${x.b}% - 3px)`; }
       });
       if (r.curtain) root.querySelectorAll(`[data-curtain^="${r.id}|"]`).forEach(el => {
         const x = ps[+el.dataset.curtain.split("|")[2]]; const c = x ? x.b : 0; // % of the window that is closed
@@ -835,7 +838,7 @@ class WindowCoverCard extends HTMLElement {
           return;
         }
         const v = w === "t" ? Math.min(...sel.map(x => x.t)) : Math.max(...sel.map(x => x.b));
-        g.style.top = v + "%"; g.classList.toggle("dim", tg === "all" && !eq);
+        g.style.top = w === "t" ? topRail(v) : v + "%"; g.classList.toggle("dim", tg === "all" && !eq);
         g.setAttribute("aria-valuenow", String(Math.round(w === "t" ? v : 100 - v)));
       });
       const stEl = root.querySelector(`[data-state="${r.id}"]`);
