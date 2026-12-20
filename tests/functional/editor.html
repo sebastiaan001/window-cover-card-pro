@@ -28,12 +28,12 @@ T.run(async () => {
   T.eq("defaults leave no keys", ["window_ratio" in last(), "window_panes" in last()], [false, false]);
   send(F(0), { frosted_glass: 30, sill: false });
   T.eq("frosted glass and no sill", [last().frosted_glass, last().sill], [30, false]);
-  send(F(0), { wall: true, ceiling: true, floor: true });
+  send(F(0), { wall: true, to_ceiling: true, to_floor: true });
   T.eq("wall on", last().wall, true);
-  T.eq("up to the ceiling", last().ceiling, true);
-  T.eq("down to the floor", last().floor, true);
-  send(F(0), { wall: false, ceiling: false, floor: false });
-  T.eq("wall off is the default", "wall" in last() || "ceiling" in last() || "floor" in last(), false);
+  T.eq("up to the ceiling", last().to_ceiling, true);
+  T.eq("down to the floor", last().to_floor, true);
+  send(F(0), { wall: false, to_ceiling: false, to_floor: false });
+  T.eq("wall off is the default", "wall" in last() || "to_ceiling" in last() || "to_floor" in last(), false);
   send(F(0), { mount: "front" });
   T.eq("mount in front of the frame", last().mount, "front");
   send(F(0), { mount: "inside" });

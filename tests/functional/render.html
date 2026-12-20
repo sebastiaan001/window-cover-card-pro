@@ -90,7 +90,7 @@ T.run(async () => {
   const mi = mount({ rooms: [{ name: "i", top: "cover.t", bottom: "cover.b" }] }, hass);
   T.ok("inside: fabric over the whole frame", mi.shadowRoot.querySelector(".inside-blind [data-fabric]"));
   T.eq("no wall by default", mi.shadowRoot.querySelectorAll(".wall").length, 0);
-  const mw = mount({ wall: true, ceiling: true, floor: true, wall_color: "#b7bdb2", mount: "front", rooms: [{ name: "w", top: "cover.t", bottom: "cover.b" }] }, hass);
+  const mw = mount({ wall: true, to_ceiling: true, to_floor: true, wall_color: "#b7bdb2", mount: "front", rooms: [{ name: "w", top: "cover.t", bottom: "cover.b" }] }, hass);
   T.ok("wall around the window", mw.shadowRoot.querySelector(".wall.front .reveal"));
   T.ok("up to the ceiling", mw.shadowRoot.querySelector(".wall.to-ceiling .wall-ceiling"));
   T.ok("down to the floor", mw.shadowRoot.querySelector(".wall.to-floor .wall-floor"));
@@ -110,6 +110,10 @@ T.run(async () => {
   const fab = e1.shadowRoot.querySelector("[data-fabric]");
   e1.remove(); document.body.appendChild(e1);
   T.ok("back on the page without a rebuild", e1.shadowRoot.querySelector("[data-fabric]") === fab);
+  // A room's `floor` is its storey: the wall's floor is `to_floor`, and the two don't mix.
+  const mfl = mount({ wall: true, rooms: [{ name: "fl", floor: "Upstairs", to_floor: true, top: "cover.t", bottom: "cover.b" }] }, hass);
+  T.eq("storey heading stays the storey", mfl.shadowRoot.querySelector(".floor").textContent.trim(), "Upstairs");
+  T.ok("and the wall still reaches the floor", mfl.shadowRoot.querySelector(".wall-floor"));
   const ms = mount({ mount: "front", rooms: [{ name: "s", bottom: "cover.sh", blind_type: "shutter" }] }, hass);
   T.eq("a shutter ignores mount: front", ms.shadowRoot.querySelectorAll(".front-blind").length, 0);
 });

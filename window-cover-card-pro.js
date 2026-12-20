@@ -17,7 +17,7 @@
  * `invert_top: false` for the whole card or per room.
  */
 
-const CARD_VERSION = "2.0.0-beta.4";
+const CARD_VERSION = "2.0.0";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;
 const KEY_MS = 600;           // send the arrow keys' position this long after the last press    // keep showing a position we sent until the blind reports it
@@ -229,7 +229,8 @@ const TOP_ONLY_BUTTONS = [
   { name: "@closeBtn", icon: "mdi:arrow-collapse-up", position: { top: 0 } },
 ];
 // Look of the blind: cords with tensioners, a headrail above the window and pleats in the fabric. All on by default.
-const LOOK_KEYS = ["cords", "headrail", "pleats", "sill", "wall", "ceiling", "floor"];
+// `to_ceiling` / `to_floor`, not `ceiling` / `floor`: a room's `floor` is the storey it is grouped under.
+const LOOK_KEYS = ["cords", "headrail", "pleats", "sill", "wall", "to_ceiling", "to_floor"];
 // frame_style: "realistic" (frame, sash, glazing bead, deep sill; the default) or "simple" (a thin frame).
 const frameStyle = (card, room) => ((room.frame_style !== undefined ? room.frame_style : card.frame_style) === "simple" ? "simple" : "realistic");
 // blind_type: "pleated" (default), "roller" (plain fabric from a roller), "shutter" (a roller shutter outside the window)
@@ -325,7 +326,7 @@ const blindType = (card, room) => { const v = room.blind_type !== undefined ? ro
 const lookOn = (card, room, key) => {
   const v = room[key] !== undefined ? room[key] : card[key];
   if (v !== undefined) return v !== false;
-  if (key === "wall" || key === "ceiling" || key === "floor") return false; // the wall (up to a ceiling, down to a floor) is something you turn on
+  if (key === "wall" || key === "to_ceiling" || key === "to_floor") return false; // the wall (up to a ceiling, down to a floor) is something you turn on
   // A skylight has no headrail and no sill; cords and pleats are for pleated blinds.
   return key === "headrail" || key === "sill" ? blindType(card, room) !== "skylight" : blindType(card, room) === "pleated";
 };
@@ -531,7 +532,7 @@ class WindowCoverCard extends HTMLElement {
         wall = lookOn(c, k, "wall") && type !== "skylight";
       // A piece of wall around the window. Inside the opening the headrail sits between the reveals;
       // in front of the frame the blind hangs on the wall, over the reveals.
-      const ceil = wall && lookOn(c, k, "ceiling"), floor = wall && lookOn(c, k, "floor");
+      const ceil = wall && lookOn(c, k, "to_ceiling"), floor = wall && lookOn(c, k, "to_floor");
       const onWall = (html, fr, hd, w) => !wall ? html : `<div class="wall ${fr ? "front" : "inside"}${ceil ? " to-ceiling" : ""}${floor ? " to-floor" : ""}">${ceil ? `<div class="wall-ceiling"></div>` : ""}${floor ? `<div class="wall-floor"></div>` : ""}<div class="reveal" style="width:${w + 18}px"></div>${html}</div>`;
       const idx = tg === "all" ? r.panes.map((_, i) => i) : [+tg];
       if (r.curtain) {
@@ -1290,9 +1291,9 @@ ha-card{padding:14px 16px}
 
 const EDITOR_STRINGS = {
   en: {
-    mount: "Blind hangs", mount_inside: "Inside the window opening", mount_front: "In front of the frame (wider than the window)",
+    mount: "Blind hangs", mount_inside: "Inside the window opening", mount_front: "In front of the frame",
     vent: "Ventilation grille (panes)", vent_help: "Panes with a grille at the top, counted from the left, such as 2 or 1,2. Empty = none",
-    sill: "Window sill", wall: "Wall around the window", ceiling: "Up to the ceiling", floor: "Down to the floor", frosted_glass: "Frosted glass at the bottom (%)", frosted_glass_help: "Height of frosted glass from the bottom, with a bar above it. 0 = none",
+    sill: "Window sill", wall: "Wall around the window", wall_help: "A piece of wall with the sides of the window opening. With In front of the frame, the blind is wider than the window", to_ceiling_help: "With the wall: up to the ceiling", to_floor_help: "With the wall: down to the floor, with a skirting board", to_ceiling: "Up to the ceiling", to_floor: "Down to the floor", frosted_glass: "Frosted glass at the bottom (%)", frosted_glass_help: "Height of frosted glass from the bottom, with a bar above it. 0 = none",
     bt_skylight: "Skylight / roof window", bt_awning: "Awning", battery: "Battery sensor (optional)", battery_help: "Shows a warning when the battery is low. A sensor in % or a low-battery binary sensor", facing: "Window faces (°, optional)", facing_help: "0 = north, 90 = east, 180 = south, 270 = west. Shows when the sun shines on the window", tap_to_move: "Tap the window to move", tap_to_move_help: "Tap anywhere in the window and the nearest rail moves there", travel_time: "Travel time (seconds)", travel_time_help: "How long a full move takes; the fabric slides along at that speed. 0 = straight away", battery_low: "Battery warning below (%)", battery_low_help: "For battery sensors in %",
     window_ratio: "Window shape", wr_tall: "Tall (standard)", wr_square: "Square", wr_landscape: "Landscape (4:3)", wr_wide: "Wide (2:1)", wr_custom: "Own ratio", window_ratio_text: "Own ratio (width:height)", window_ratio_text_help: "For example 3:4 or 16:9", window_panes: "Panes of glass", window_panes_help: "2 or 3 for equal panes, or widths such as 1:2:1. Empty = one pane. Not used with two blinds in one window",
     bt_card: "Same as the card",
@@ -1330,9 +1331,9 @@ const EDITOR_STRINGS = {
     standardButtons: "Standard buttons are used: up, stop and down.",
   },
   da: {
-    mount: "Gardinet hænger", mount_inside: "Inde i vindueshullet", mount_front: "Foran karmen (bredere end vinduet)",
+    mount: "Gardinet hænger", mount_inside: "Inde i vindueshullet", mount_front: "Foran karmen",
     vent: "Ventilationsrist (ruder)", vent_help: "Ruder med en rist foroven, talt fra venstre, fx 2 eller 1,2. Tom = ingen",
-    sill: "Vindueskarm", wall: "Væg rundt om vinduet", ceiling: "Op til loftet", floor: "Ned til gulvet", frosted_glass: "Matteret glas forneden (%)", frosted_glass_help: "Højden af matteret glas målt fra bunden, med en tværpost ovenover. 0 = intet",
+    sill: "Vindueskarm", wall: "Væg rundt om vinduet", wall_help: "Et stykke væg med siderne af vindueshullet. Foran karmen er gardinet bredere end vinduet", to_ceiling_help: "Med væggen: op til loftet", to_floor_help: "Med væggen: ned til gulvet, med en fodliste", to_ceiling: "Op til loftet", to_floor: "Ned til gulvet", frosted_glass: "Matteret glas forneden (%)", frosted_glass_help: "Højden af matteret glas målt fra bunden, med en tværpost ovenover. 0 = intet",
     bt_skylight: "Ovenlysvindue", bt_awning: "Markise", battery: "Batterisensor (valgfri)", battery_help: "Viser en advarsel, når batteriet er lavt. En sensor i % eller en binær sensor for lavt batteri", facing: "Vinduet vender mod (°, valgfri)", facing_help: "0 = nord, 90 = øst, 180 = syd, 270 = vest. Viser, når solen skinner på vinduet", tap_to_move: "Tryk på vinduet for at flytte", tap_to_move_help: "Tryk et vilkårligt sted i vinduet, og den nærmeste skinne flytter sig dertil", travel_time: "Køretid (sekunder)", travel_time_help: "Hvor lang tid en hel bevægelse tager; stoffet glider med i det tempo. 0 = med det samme", battery_low: "Batteriadvarsel under (%)", battery_low_help: "For batterisensorer i %",
     window_ratio: "Vinduets form", wr_tall: "Højt (standard)", wr_square: "Kvadratisk", wr_landscape: "Bredformat (4:3)", wr_wide: "Bredt (2:1)", wr_custom: "Eget forhold", window_ratio_text: "Eget forhold (bredde:højde)", window_ratio_text_help: "For eksempel 3:4 eller 16:9", window_panes: "Ruder", window_panes_help: "2 eller 3 for lige brede ruder, eller bredder som 1:2:1. Tom = én rude. Bruges ikke med to gardiner i ét vindue",
     bt_card: "Samme som kortet",
@@ -1370,9 +1371,9 @@ const EDITOR_STRINGS = {
     standardButtons: "Standardknapperne bruges: op, stop og ned.",
   },
   nl: {
-    mount: "Raambekleding hangt", mount_inside: "In de dag (in het kozijn)", mount_front: "Op de dag (vóór het kozijn, breder dan het raam)",
+    mount: "Raambekleding hangt", mount_inside: "In de dag (in het kozijn)", mount_front: "Op de dag (vóór het kozijn)",
     vent: "Ventilatierooster (ruiten)", vent_help: "Ruiten met een rooster bovenin, geteld vanaf links, bijvoorbeeld 2 of 1,2. Leeg = geen",
-    sill: "Vensterbank", wall: "Muur rond het raam", ceiling: "Tot aan het plafond", floor: "Tot op de vloer", frosted_glass: "Melkglas onderin (%)", frosted_glass_help: "Hoogte van het melkglas vanaf de onderkant, met een tussenregel erboven. 0 = geen",
+    sill: "Vensterbank", wall: "Muur rond het raam", wall_help: "Een stuk muur met de zijkanten van de raamopening. Op de dag is de raambekleding breder dan het raam", to_ceiling_help: "Met de muur: tot aan het plafond", to_floor_help: "Met de muur: tot op de vloer, met een plint", to_ceiling: "Tot aan het plafond", to_floor: "Tot op de vloer", frosted_glass: "Melkglas onderin (%)", frosted_glass_help: "Hoogte van het melkglas vanaf de onderkant, met een tussenregel erboven. 0 = geen",
     bt_skylight: "Dakraam", bt_awning: "Zonnescherm", battery: "Batterijsensor (optioneel)", battery_help: "Toont een waarschuwing als de batterij bijna leeg is. Een sensor in % of een binaire sensor voor een lege batterij", facing: "Raam ligt op (°, optioneel)", facing_help: "0 = noord, 90 = oost, 180 = zuid, 270 = west. Laat zien wanneer de zon op het raam staat", tap_to_move: "Tik op het raam om te verplaatsen", tap_to_move_help: "Tik ergens in het raam en de dichtstbijzijnde rail gaat daarheen", travel_time: "Looptijd (seconden)", travel_time_help: "Hoe lang een volledige beweging duurt; de stof schuift met die snelheid mee. 0 = meteen", battery_low: "Batterijwaarschuwing onder (%)", battery_low_help: "Voor batterijsensoren in %",
     window_ratio: "Vorm van het raam", wr_tall: "Staand (standaard)", wr_square: "Vierkant", wr_landscape: "Liggend (4:3)", wr_wide: "Breed (2:1)", wr_custom: "Eigen verhouding", window_ratio_text: "Eigen verhouding (breedte:hoogte)", window_ratio_text_help: "Bijvoorbeeld 3:4 of 16:9", window_panes: "Ruiten", window_panes_help: "2 of 3 voor even brede ruiten, of breedtes zoals 1:2:1. Leeg = één ruit. Niet bij twee jaloezieën in één raam",
     bt_card: "Zoals de kaart",
@@ -1410,9 +1411,9 @@ const EDITOR_STRINGS = {
     standardButtons: "De standaardknoppen worden gebruikt: omhoog, stop en omlaag.",
   },
   de: {
-    mount: "Montage", mount_inside: "In der Fensterlaibung", mount_front: "Vor dem Rahmen (breiter als das Fenster)",
+    mount: "Montage", mount_inside: "In der Fensterlaibung", mount_front: "Vor dem Rahmen",
     vent: "Lüftungsgitter (Scheiben)", vent_help: "Scheiben mit einem Gitter oben, von links gezählt, z. B. 2 oder 1,2. Leer = keins",
-    sill: "Fensterbank", wall: "Wand um das Fenster", ceiling: "Bis zur Decke", floor: "Bis zum Boden", frosted_glass: "Milchglas unten (%)", frosted_glass_help: "Höhe des Milchglases von unten, mit einem Kämpfer darüber. 0 = keins",
+    sill: "Fensterbank", wall: "Wand um das Fenster", wall_help: "Ein Stück Wand mit den Seiten der Fensterlaibung. Vor dem Rahmen ist das Plissee breiter als das Fenster", to_ceiling_help: "Mit der Wand: bis zur Decke", to_floor_help: "Mit der Wand: bis zum Boden, mit Sockelleiste", to_ceiling: "Bis zur Decke", to_floor: "Bis zum Boden", frosted_glass: "Milchglas unten (%)", frosted_glass_help: "Höhe des Milchglases von unten, mit einem Kämpfer darüber. 0 = keins",
     bt_skylight: "Dachfenster", bt_awning: "Markise", battery: "Batteriesensor (optional)", battery_help: "Zeigt eine Warnung bei schwacher Batterie. Ein Sensor in % oder ein binärer Sensor für schwache Batterie", facing: "Fenster zeigt nach (°, optional)", facing_help: "0 = Norden, 90 = Osten, 180 = Süden, 270 = Westen. Zeigt, wann die Sonne auf das Fenster scheint", tap_to_move: "Tippen zum Bewegen", tap_to_move_help: "Irgendwo ins Fenster tippen, und die nächste Schiene fährt dorthin", travel_time: "Fahrzeit (Sekunden)", travel_time_help: "Wie lange eine volle Fahrt dauert; der Stoff gleitet in diesem Tempo mit. 0 = sofort", battery_low: "Batteriewarnung unter (%)", battery_low_help: "Für Batteriesensoren in %",
     window_ratio: "Fensterform", wr_tall: "Hoch (Standard)", wr_square: "Quadratisch", wr_landscape: "Quer (4:3)", wr_wide: "Breit (2:1)", wr_custom: "Eigenes Verhältnis", window_ratio_text: "Eigenes Verhältnis (Breite:Höhe)", window_ratio_text_help: "Zum Beispiel 3:4 oder 16:9", window_panes: "Scheiben", window_panes_help: "2 oder 3 für gleich breite Scheiben, oder Breiten wie 1:2:1. Leer = eine Scheibe. Nicht bei zwei Rollos in einem Fenster",
     bt_card: "Wie die Karte",
@@ -1450,9 +1451,9 @@ const EDITOR_STRINGS = {
     standardButtons: "Es werden die Standardtasten verwendet: hoch, stopp und runter.",
   },
   fr: {
-    mount: "Pose du store", mount_inside: "Dans l'embrasure", mount_front: "Devant le cadre (plus large que la fenêtre)",
+    mount: "Pose du store", mount_inside: "Dans l'embrasure", mount_front: "Devant le cadre",
     vent: "Grille d'aération (vitres)", vent_help: "Vitres avec une grille en haut, comptées depuis la gauche, par exemple 2 ou 1,2. Vide = aucune",
-    sill: "Appui de fenêtre", wall: "Mur autour de la fenêtre", ceiling: "Jusqu’au plafond", floor: "Jusqu’au sol", frosted_glass: "Verre dépoli en bas (%)", frosted_glass_help: "Hauteur du verre dépoli depuis le bas, avec une traverse au-dessus. 0 = aucun",
+    sill: "Appui de fenêtre", wall: "Mur autour de la fenêtre", wall_help: "Un morceau de mur avec les côtés de l’embrasure. Devant le cadre, le store est plus large que la fenêtre", to_ceiling_help: "Avec le mur : jusqu’au plafond", to_floor_help: "Avec le mur : jusqu’au sol, avec une plinthe", to_ceiling: "Jusqu’au plafond", to_floor: "Jusqu’au sol", frosted_glass: "Verre dépoli en bas (%)", frosted_glass_help: "Hauteur du verre dépoli depuis le bas, avec une traverse au-dessus. 0 = aucun",
     bt_skylight: "Fenêtre de toit", bt_awning: "Store banne", battery: "Capteur de batterie (facultatif)", battery_help: "Affiche un avertissement quand la batterie est faible. Un capteur en % ou un capteur binaire de batterie faible", facing: "Orientation de la fenêtre (°, facultatif)", facing_help: "0 = nord, 90 = est, 180 = sud, 270 = ouest. Indique quand le soleil donne sur la fenêtre", tap_to_move: "Toucher la fenêtre pour déplacer", tap_to_move_help: "Touchez n'importe où dans la fenêtre et le rail le plus proche s'y déplace", travel_time: "Durée de course (secondes)", travel_time_help: "Durée d'un mouvement complet ; le tissu glisse à cette vitesse. 0 = immédiatement", battery_low: "Alerte batterie sous (%)", battery_low_help: "Pour les capteurs de batterie en %",
     window_ratio: "Forme de la fenêtre", wr_tall: "Haute (standard)", wr_square: "Carrée", wr_landscape: "Paysage (4:3)", wr_wide: "Large (2:1)", wr_custom: "Proportion personnalisée", window_ratio_text: "Proportion personnalisée (largeur:hauteur)", window_ratio_text_help: "Par exemple 3:4 ou 16:9", window_panes: "Vitres", window_panes_help: "2 ou 3 pour des vitres de même largeur, ou des largeurs comme 1:2:1. Vide = une vitre. Pas utilisé avec deux stores dans une fenêtre",
     bt_card: "Comme la carte",
@@ -1490,9 +1491,9 @@ const EDITOR_STRINGS = {
     standardButtons: "Les boutons standard sont utilisés : monter, stop et descendre.",
   },
   es: {
-    mount: "Montaje", mount_inside: "Dentro del hueco", mount_front: "Delante del marco (más ancha que la ventana)",
+    mount: "Montaje", mount_inside: "Dentro del hueco", mount_front: "Delante del marco",
     vent: "Rejilla de ventilación (cristales)", vent_help: "Cristales con una rejilla arriba, contados desde la izquierda, por ejemplo 2 o 1,2. Vacío = ninguna",
-    sill: "Alféizar", wall: "Pared alrededor de la ventana", ceiling: "Hasta el techo", floor: "Hasta el suelo", frosted_glass: "Vidrio esmerilado abajo (%)", frosted_glass_help: "Altura del vidrio esmerilado desde abajo, con un travesaño encima. 0 = ninguno",
+    sill: "Alféizar", wall: "Pared alrededor de la ventana", wall_help: "Un trozo de pared con los lados del hueco. Delante del marco, el estor es más ancho que la ventana", to_ceiling_help: "Con la pared: hasta el techo", to_floor_help: "Con la pared: hasta el suelo, con rodapié", to_ceiling: "Hasta el techo", to_floor: "Hasta el suelo", frosted_glass: "Vidrio esmerilado abajo (%)", frosted_glass_help: "Altura del vidrio esmerilado desde abajo, con un travesaño encima. 0 = ninguno",
     bt_skylight: "Ventana de techo", bt_awning: "Toldo", battery: "Sensor de batería (opcional)", battery_help: "Muestra un aviso cuando la batería está baja. Un sensor en % o un sensor binario de batería baja", facing: "La ventana mira hacia (°, opcional)", facing_help: "0 = norte, 90 = este, 180 = sur, 270 = oeste. Muestra cuándo el sol da en la ventana", tap_to_move: "Tocar la ventana para mover", tap_to_move_help: "Toca cualquier punto de la ventana y el riel más cercano se mueve allí", travel_time: "Tiempo de recorrido (segundos)", travel_time_help: "Cuánto dura un recorrido completo; la tela se desliza a esa velocidad. 0 = al instante", battery_low: "Aviso de batería por debajo de (%)", battery_low_help: "Para sensores de batería en %",
     window_ratio: "Forma de la ventana", wr_tall: "Alta (estándar)", wr_square: "Cuadrada", wr_landscape: "Apaisada (4:3)", wr_wide: "Ancha (2:1)", wr_custom: "Proporción propia", window_ratio_text: "Proporción propia (ancho:alto)", window_ratio_text_help: "Por ejemplo 3:4 o 16:9", window_panes: "Cristales", window_panes_help: "2 o 3 para cristales del mismo ancho, o anchos como 1:2:1. Vacío = un cristal. No se usa con dos persianas en una ventana",
     bt_card: "Igual que la tarjeta",
@@ -1530,9 +1531,9 @@ const EDITOR_STRINGS = {
     standardButtons: "Se usan los botones estándar: subir, parar y bajar.",
   },
   it: {
-    mount: "Montaggio", mount_inside: "Nel vano finestra", mount_front: "Davanti al telaio (più larga della finestra)",
+    mount: "Montaggio", mount_inside: "Nel vano finestra", mount_front: "Davanti al telaio",
     vent: "Griglia di aerazione (vetri)", vent_help: "Vetri con una griglia in alto, contati da sinistra, per esempio 2 o 1,2. Vuoto = nessuna",
-    sill: "Davanzale", wall: "Parete intorno alla finestra", ceiling: "Fino al soffitto", floor: "Fino al pavimento", frosted_glass: "Vetro satinato in basso (%)", frosted_glass_help: "Altezza del vetro satinato dal basso, con una traversa sopra. 0 = nessuno",
+    sill: "Davanzale", wall: "Parete intorno alla finestra", wall_help: "Un pezzo di parete con i lati del vano. Davanti al telaio la tenda è più larga della finestra", to_ceiling_help: "Con la parete: fino al soffitto", to_floor_help: "Con la parete: fino al pavimento, con battiscopa", to_ceiling: "Fino al soffitto", to_floor: "Fino al pavimento", frosted_glass: "Vetro satinato in basso (%)", frosted_glass_help: "Altezza del vetro satinato dal basso, con una traversa sopra. 0 = nessuno",
     bt_skylight: "Finestra da tetto", bt_awning: "Tenda da sole", battery: "Sensore batteria (facoltativo)", battery_help: "Mostra un avviso quando la batteria è scarica. Un sensore in % o un sensore binario di batteria scarica", facing: "Esposizione della finestra (°, facoltativo)", facing_help: "0 = nord, 90 = est, 180 = sud, 270 = ovest. Mostra quando il sole batte sulla finestra", tap_to_move: "Tocca la finestra per spostare", tap_to_move_help: "Tocca un punto qualsiasi della finestra e la barra più vicina si sposta lì", travel_time: "Tempo di corsa (secondi)", travel_time_help: "Quanto dura un movimento completo; il tessuto scorre a quella velocità. 0 = subito", battery_low: "Avviso batteria sotto (%)", battery_low_help: "Per sensori batteria in %",
     window_ratio: "Forma della finestra", wr_tall: "Alta (standard)", wr_square: "Quadrata", wr_landscape: "Orizzontale (4:3)", wr_wide: "Larga (2:1)", wr_custom: "Proporzione propria", window_ratio_text: "Proporzione propria (larghezza:altezza)", window_ratio_text_help: "Per esempio 3:4 o 16:9", window_panes: "Vetri", window_panes_help: "2 o 3 per vetri della stessa larghezza, o larghezze come 1:2:1. Vuoto = un vetro. Non usato con due tende in una finestra",
     bt_card: "Come la scheda",
@@ -1570,9 +1571,9 @@ const EDITOR_STRINGS = {
     standardButtons: "Vengono usati i pulsanti standard: su, stop e giù.",
   },
   pl: {
-    mount: "Montaż", mount_inside: "We wnęce okna", mount_front: "Przed ramą (szersza niż okno)",
+    mount: "Montaż", mount_inside: "We wnęce okna", mount_front: "Przed ramą",
     vent: "Kratka wentylacyjna (szyby)", vent_help: "Szyby z kratką u góry, liczone od lewej, np. 2 lub 1,2. Puste = brak",
-    sill: "Parapet", wall: "Ściana wokół okna", ceiling: "Do sufitu", floor: "Do podłogi", frosted_glass: "Szkło matowe na dole (%)", frosted_glass_help: "Wysokość szkła matowego od dołu, z poprzeczką nad nim. 0 = brak",
+    sill: "Parapet", wall: "Ściana wokół okna", wall_help: "Kawałek ściany z bokami wnęki okna. Przed ramą roleta jest szersza niż okno", to_ceiling_help: "Ze ścianą: do sufitu", to_floor_help: "Ze ścianą: do podłogi, z listwą przypodłogową", to_ceiling: "Do sufitu", to_floor: "Do podłogi", frosted_glass: "Szkło matowe na dole (%)", frosted_glass_help: "Wysokość szkła matowego od dołu, z poprzeczką nad nim. 0 = brak",
     bt_skylight: "Okno dachowe", bt_awning: "Markiza", battery: "Czujnik baterii (opcjonalnie)", battery_help: "Pokazuje ostrzeżenie przy słabej baterii. Czujnik w % lub czujnik binarny słabej baterii", facing: "Okno skierowane na (°, opcjonalnie)", facing_help: "0 = północ, 90 = wschód, 180 = południe, 270 = zachód. Pokazuje, kiedy słońce świeci w okno", tap_to_move: "Dotknij okna, aby przesunąć", tap_to_move_help: "Dotknij dowolnego miejsca w oknie, a najbliższa listwa przesunie się tam", travel_time: "Czas przejazdu (sekundy)", travel_time_help: "Ile trwa pełny ruch; materiał przesuwa się z tą prędkością. 0 = od razu", battery_low: "Ostrzeżenie o baterii poniżej (%)", battery_low_help: "Dla czujników baterii w %",
     window_ratio: "Kształt okna", wr_tall: "Wysokie (standard)", wr_square: "Kwadratowe", wr_landscape: "Poziome (4:3)", wr_wide: "Szerokie (2:1)", wr_custom: "Własne proporcje", window_ratio_text: "Własne proporcje (szerokość:wysokość)", window_ratio_text_help: "Na przykład 3:4 lub 16:9", window_panes: "Szyby", window_panes_help: "2 lub 3 dla szyb tej samej szerokości albo szerokości jak 1:2:1. Puste = jedna szyba. Nieużywane przy dwóch roletach w jednym oknie",
     bt_card: "Jak karta",
@@ -1610,9 +1611,9 @@ const EDITOR_STRINGS = {
     standardButtons: "Używane są standardowe przyciski: góra, stop i dół.",
   },
   sv: {
-    mount: "Montering", mount_inside: "Inne i fönsternischen", mount_front: "Framför karmen (bredare än fönstret)",
+    mount: "Montering", mount_inside: "Inne i fönsternischen", mount_front: "Framför karmen",
     vent: "Ventilationsgaller (rutor)", vent_help: "Rutor med ett galler upptill, räknat från vänster, till exempel 2 eller 1,2. Tomt = inget",
-    sill: "Fönsterbräda", wall: "Vägg runt fönstret", ceiling: "Upp till taket", floor: "Ner till golvet", frosted_glass: "Frostat glas nedtill (%)", frosted_glass_help: "Höjden på det frostade glaset från botten, med en tvärpost ovanför. 0 = inget",
+    sill: "Fönsterbräda", wall: "Vägg runt fönstret", wall_help: "En bit vägg med sidorna av fönsternischen. Framför karmen är gardinen bredare än fönstret", to_ceiling_help: "Med väggen: upp till taket", to_floor_help: "Med väggen: ner till golvet, med golvlist", to_ceiling: "Upp till taket", to_floor: "Ner till golvet", frosted_glass: "Frostat glas nedtill (%)", frosted_glass_help: "Höjden på det frostade glaset från botten, med en tvärpost ovanför. 0 = inget",
     bt_skylight: "Takfönster", bt_awning: "Markis", battery: "Batterisensor (valfri)", battery_help: "Visar en varning när batteriet är lågt. En sensor i % eller en binär sensor för lågt batteri", facing: "Fönstret vetter mot (°, valfritt)", facing_help: "0 = norr, 90 = öster, 180 = söder, 270 = väster. Visar när solen skiner på fönstret", tap_to_move: "Tryck på fönstret för att flytta", tap_to_move_help: "Tryck var som helst i fönstret så flyttas närmaste skena dit", travel_time: "Gångtid (sekunder)", travel_time_help: "Hur lång tid en hel rörelse tar; tyget glider med i den takten. 0 = direkt", battery_low: "Batterivarning under (%)", battery_low_help: "För batterisensorer i %",
     window_ratio: "Fönstrets form", wr_tall: "Högt (standard)", wr_square: "Kvadratiskt", wr_landscape: "Liggande (4:3)", wr_wide: "Brett (2:1)", wr_custom: "Eget förhållande", window_ratio_text: "Eget förhållande (bredd:höjd)", window_ratio_text_help: "Till exempel 3:4 eller 16:9", window_panes: "Glasrutor", window_panes_help: "2 eller 3 för lika breda rutor, eller bredder som 1:2:1. Tomt = en ruta. Används inte med två gardiner i ett fönster",
     bt_card: "Samma som kortet",
@@ -1650,9 +1651,9 @@ const EDITOR_STRINGS = {
     standardButtons: "Standardknapparna används: upp, stopp och ner.",
   },
   nb: {
-    mount: "Montering", mount_inside: "Inne i vindusåpningen", mount_front: "Foran karmen (bredere enn vinduet)",
+    mount: "Montering", mount_inside: "Inne i vindusåpningen", mount_front: "Foran karmen",
     vent: "Ventilasjonsrist (ruter)", vent_help: "Ruter med en rist øverst, regnet fra venstre, for eksempel 2 eller 1,2. Tomt = ingen",
-    sill: "Vinduskarm", wall: "Vegg rundt vinduet", ceiling: "Opp til taket", floor: "Ned til gulvet", frosted_glass: "Matt glass nederst (%)", frosted_glass_help: "Høyden på det matte glasset fra bunnen, med en tverrpost over. 0 = ingen",
+    sill: "Vinduskarm", wall: "Vegg rundt vinduet", wall_help: "Et stykke vegg med sidene av vindusåpningen. Foran karmen er gardinen bredere enn vinduet", to_ceiling_help: "Med veggen: opp til taket", to_floor_help: "Med veggen: ned til gulvet, med gulvlist", to_ceiling: "Opp til taket", to_floor: "Ned til gulvet", frosted_glass: "Matt glass nederst (%)", frosted_glass_help: "Høyden på det matte glasset fra bunnen, med en tverrpost over. 0 = ingen",
     bt_skylight: "Takvindu", bt_awning: "Markise", battery: "Batterisensor (valgfri)", battery_help: "Viser en advarsel når batteriet er lavt. En sensor i % eller en binær sensor for lavt batteri", facing: "Vinduet vender mot (°, valgfritt)", facing_help: "0 = nord, 90 = øst, 180 = sør, 270 = vest. Viser når solen skinner på vinduet", tap_to_move: "Trykk på vinduet for å flytte", tap_to_move_help: "Trykk hvor som helst i vinduet, så flytter nærmeste skinne seg dit", travel_time: "Kjøretid (sekunder)", travel_time_help: "Hvor lang tid en hel bevegelse tar; stoffet glir med i det tempoet. 0 = med en gang", battery_low: "Batterivarsel under (%)", battery_low_help: "For batterisensorer i %",
     window_ratio: "Vinduets form", wr_tall: "Høyt (standard)", wr_square: "Kvadratisk", wr_landscape: "Liggende (4:3)", wr_wide: "Bredt (2:1)", wr_custom: "Eget forhold", window_ratio_text: "Eget forhold (bredde:høyde)", window_ratio_text_help: "For eksempel 3:4 eller 16:9", window_panes: "Glassruter", window_panes_help: "2 eller 3 for like brede ruter, eller bredder som 1:2:1. Tomt = én rute. Brukes ikke med to gardiner i ett vindu",
     bt_card: "Samme som kortet",
@@ -1690,9 +1691,9 @@ const EDITOR_STRINGS = {
     standardButtons: "Standardknappene brukes: opp, stopp og ned.",
   },
   pt: {
-    mount: "Montagem", mount_inside: "Dentro do vão", mount_front: "À frente do caixilho (mais larga que a janela)",
+    mount: "Montagem", mount_inside: "Dentro do vão", mount_front: "À frente do caixilho",
     vent: "Grelha de ventilação (vidros)", vent_help: "Vidros com uma grelha em cima, contados da esquerda, por exemplo 2 ou 1,2. Vazio = nenhuma",
-    sill: "Parapeito", wall: "Parede à volta da janela", ceiling: "Até ao teto", floor: "Até ao chão", frosted_glass: "Vidro fosco em baixo (%)", frosted_glass_help: "Altura do vidro fosco a partir de baixo, com uma travessa por cima. 0 = nenhum",
+    sill: "Parapeito", wall: "Parede à volta da janela", wall_help: "Um pedaço de parede com os lados do vão. À frente do caixilho, a persiana é mais larga do que a janela", to_ceiling_help: "Com a parede: até ao teto", to_floor_help: "Com a parede: até ao chão, com rodapé", to_ceiling: "Até ao teto", to_floor: "Até ao chão", frosted_glass: "Vidro fosco em baixo (%)", frosted_glass_help: "Altura do vidro fosco a partir de baixo, com uma travessa por cima. 0 = nenhum",
     bt_skylight: "Janela de telhado", bt_awning: "Toldo", battery: "Sensor de bateria (opcional)", battery_help: "Mostra um aviso quando a bateria está fraca. Um sensor em % ou um sensor binário de bateria fraca", facing: "A janela está virada a (°, opcional)", facing_help: "0 = norte, 90 = este, 180 = sul, 270 = oeste. Mostra quando o sol bate na janela", tap_to_move: "Tocar na janela para mover", tap_to_move_help: "Toque em qualquer ponto da janela e o trilho mais próximo move-se para lá", travel_time: "Tempo de percurso (segundos)", travel_time_help: "Quanto demora um movimento completo; o tecido desliza a essa velocidade. 0 = de imediato", battery_low: "Aviso de bateria abaixo de (%)", battery_low_help: "Para sensores de bateria em %",
     window_ratio: "Forma da janela", wr_tall: "Alta (padrão)", wr_square: "Quadrada", wr_landscape: "Horizontal (4:3)", wr_wide: "Larga (2:1)", wr_custom: "Proporção própria", window_ratio_text: "Proporção própria (largura:altura)", window_ratio_text_help: "Por exemplo 3:4 ou 16:9", window_panes: "Vidros", window_panes_help: "2 ou 3 para vidros da mesma largura, ou larguras como 1:2:1. Vazio = um vidro. Não usado com duas cortinas numa janela",
     bt_card: "Igual ao cartão",

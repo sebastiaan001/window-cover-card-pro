@@ -1,6 +1,6 @@
 # Window Cover Card Pro
 
-A Home Assistant dashboard card for **every kind of window covering**: top-down/bottom-up (TDBU) and pleated blinds, roller blinds, roller shutters, venetian blinds, vertical blinds and curtains. Each window is a picture you drag, and it looks like your own: your colours, the sky behind the glass, raindrops when it rains. Made for **MotionBlinds**, and works with any `cover` entity in Home Assistant.
+A Home Assistant dashboard card for **every kind of window covering**: top-down/bottom-up (TDBU) and pleated blinds, roller blinds, roller shutters, venetian blinds, vertical blinds, curtains, skylights and awnings. Each window is a picture you drag, and it looks like your own: your colours, the sky behind the glass, raindrops when it rains. Made for **MotionBlinds**, and works with any `cover` entity in Home Assistant.
 
 *Formerly **TDBU Blind Card Plus**. Your existing cards keep working.*
 
@@ -27,7 +27,7 @@ A Home Assistant dashboard card for **every kind of window covering**: top-down/
 - [How the positions work](#how-the-positions-work)
 - [YAML reference](#yaml-reference)
 - [More examples](#more-examples)
-- [2.0 beta](#20-beta)
+- [New in 2.0](#new-in-20)
 - [Coming from TDBU Blind Card Plus](#coming-from-tdbu-blind-card-plus)
 - [Troubleshooting](#troubleshooting)
 - [Changelog](#changelog)
@@ -36,17 +36,17 @@ A Home Assistant dashboard card for **every kind of window covering**: top-down/
 
 ## Features
 
-- **Every type of window covering.** Pleated and honeycomb blinds (top-down/bottom-up, top-down only or bottom-up only), roller blinds, roller shutters, venetian blinds, slats that only tilt, curtains, vertical blinds, and in the 2.0 beta skylights and awnings. Each one is drawn the way it looks.
+- **Every type of window covering.** Pleated and honeycomb blinds (top-down/bottom-up, top-down only or bottom-up only), roller blinds, roller shutters, venetian blinds, slats that only tilt, curtains, vertical blinds, skylights and awnings. Each one is drawn the way it looks.
 - **Drag it like the real thing.** Drag the rails up and down, or the curtain handle sideways. While you drag, the card shows how much of the window is covered. A slider turns the slats of venetian and vertical blinds.
 - **Made for MotionBlinds.** Both rails of a TDBU blind are read the way MotionBlinds reports them, and "Moving…" goes away on its own when the bridge misses the end of a move.
 - **Two blinds in one window.** "Both" moves the left and right blinds together, "Left" and "Right" move one of them.
 - **Buttons for the whole room.** Up · Stop · Down (or Open · Stop · Close), or your own: a script, a scene, or fixed positions.
-- **Door and window safety.** An open door behind a blind stops it from going *down*, by dragging or with a button.
+- **Door and window safety.** An open door behind a blind stops it from going *down*, by dragging, by key or with a button. **All down** asks for a second tap and tells your script which blinds to leave out.
 - **One room or the whole house.** One card per room, or every room in one card, grouped by floor, with *All up* and *All down*.
-- **Looks like your own.** Your colours for fabric, rails and frame, a see-through fabric, a realistic or simple frame, cords, headrail and pleats.
+- **Looks like your own.** Your colours for fabric, rails and frame, a see-through fabric, a realistic or simple frame, cords, headrail and pleats. The blind inside the window opening or in front of the frame, frosted glass, a ventilation grille, and a piece of your own wall, up to the ceiling and down to the floor.
 - **Your window's shape.** Tall, square, landscape, wide or your own ratio, with one or more panes of glass behind one blind or curtain.
 - **A window that shows the sky.** The glass follows the sun from day to sunset to night. With a weather entity it turns greyer with clouds, and shows raindrops, snowflakes or hailstones.
-- **New in the 2.0 beta:** a low-battery warning, the sun on the window, tap the window to move a rail, and the fabric gliding along at your blind's speed. See [2.0 beta](#20-beta).
+- **Sun, battery and movement.** See which windows the sun shines on, get a warning when a blind's battery runs low, tap the window to move a rail there, and watch the fabric glide at the speed of your own blind.
 - **Visual editor.** Set everything up without YAML, including a different type for each room.
 - **Works everywhere.** Light and dark themes, phone and desktop, keyboard control, and 11 languages: English, Danish, Dutch, German, French, Spanish, Italian, Polish, Swedish, Norwegian and Portuguese.
 
@@ -279,16 +279,18 @@ rooms:
     bottom: cover.garden_doors_bottom
 ```
 
+In the editor: **Look → Window shape**, **Panes of glass**, **Blind hangs**, **Frosted glass at the bottom**, **Ventilation grille** and **Window sill**, or the window shape and panes in a room. A room with two blinds (left and right) already has a pane per blind, so `window_panes` isn't used there.
+
 ### The wall around the window
 
-`wall: true` draws a piece of wall around the window, with the sides of the opening beside the frame. You see at once whether the blind hangs inside the opening or in front of it. `wall_color` gives it the colour of your own walls. `ceiling: true` lets the wall run up to the ceiling, and `floor: true` down to the floor, with a skirting board, for a window or door that goes down to the floor.
+`wall: true` draws a piece of wall around the window, with the sides of the opening beside the frame. You see at once whether the blind hangs inside the opening or in front of it. `wall_color` gives it the colour of your own walls. `to_ceiling: true` lets the wall run up to the ceiling, and `to_floor: true` down to the floor, with a skirting board, for a window or door that goes down to the floor.
 
 ```yaml
 type: custom:window-cover-card-pro
 wall: true
 wall_color: "#b7bdb2"
-ceiling: true
-floor: true
+to_ceiling: true
+to_floor: true
 sill: false
 mount: front
 rooms:
@@ -299,7 +301,8 @@ rooms:
 
 In the editor: **Look → Wall around the window**, **Up to the ceiling** and **Down to the floor**, and the wall colour with the other colours. Without `wall_color` the wall is a light warm grey, darker on a dark theme. The theme variable `--window-cover-wall-color` sets it for every card.
 
-In the editor: **Look → Window shape**, **Panes of glass**, **Blind hangs**, **Frosted glass at the bottom**, **Ventilation grille** and **Window sill**, or the window shape and panes in a room. A room with two blinds (left and right) already has a pane per blind, so `window_panes` isn't used there.
+![Three windows on a grey-green wall: a narrow window with its blind in front of the frame and a sill, a window down to the floor with frosted glass, and a side window with its blind inside the opening and a ventilation grille](images/walls.png)
+
 
 ### The sky and the weather
 
@@ -389,20 +392,20 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `menu` | list | – | Extra items in the header's ⋯ menu: `name`, `icon`, `entity` (script, scene or automation) and optional `data` |
 | `icon` | icon | `mdi:home` | Icon of the whole-house header |
 | `language` | string | your HA language | `en`, `da`, `nl`, `de`, `fr`, `es`, `it`, `pl`, `sv`, `nb` or `pt`. Forces the card's language |
-| `blind_type` | string | `pleated` | `pleated`, `roller`, `shutter`, `venetian`, `curtain`, `vertical`, and in the 2.0 beta `skylight` and `awning`. Sets the look; cords and pleats are only on by default for `pleated`. Each room can set its own |
+| `blind_type` | string | `pleated` | `pleated`, `roller`, `shutter`, `venetian`, `curtain`, `vertical`, `skylight` and `awning`. Sets the look; cords and pleats are only on by default for `pleated`. Each room can set its own |
 | `curtain_open` | string | `center` | Curtains and vertical blinds: `center` (two halves), `left` or `right` (one curtain that gathers on that side). Each room can set its own |
 | `fabric_color`, `rail_color`, `frame_color` | colour | theme colours | Colours of the fabric, rails and frame, as `"#rrggbb"` or any CSS colour. Each room can set its own |
 | `fabric_opacity` | number | `100` | How solid the fabric looks, `10` to `100`. Lower lets the window show through. Each room can set its own |
 | `frame_style` | string | `realistic` | `realistic`: frame, sash and a deep sill. `simple`: a thin frame. Each room can set its own |
 | `window_ratio` | string | `tall` | Shape of the window: `tall`, `square`, `landscape` (4:3), `wide` (2:1), or width:height such as `3:4`. Each room can set its own |
-| `frosted_glass` | number | `0` | 2.0 beta: frosted glass at the bottom of the window, in % of its height, with a bar above it. Each room can set its own |
-| `vent` | number / string / list / boolean | – | 2.0 beta: panes with a ventilation grille at the top, counted from the left (`2`, `"1,2"`, `[1, 2]`), or `true` for all. Each room can set its own; not used for a room with two blinds |
-| `mount` | string | `inside` | 2.0 beta: `inside` (in the window opening) or `front` (in front of the frame, as wide as the headrail, with the cords along its outer edges). Not for shutters, awnings and skylights. Each room can set its own |
-| `wall` | boolean | `false` | 2.0 beta: a piece of wall around the window, with the sides of the opening. Each room can set its own |
-| `wall_color` | colour | light warm grey | 2.0 beta: colour of the wall. Each room can set its own |
-| `ceiling` | boolean | `false` | 2.0 beta: with `wall`, the wall runs up to the ceiling |
-| `floor` | boolean | `false` | 2.0 beta: with `wall`, the wall runs down to the floor, with a skirting board |
-| `sill` | boolean | `true` | 2.0 beta: the window sill. `false` for a window down to the floor. Each room can set its own |
+| `frosted_glass` | number | `0` | frosted glass at the bottom of the window, in % of its height, with a bar above it. Each room can set its own |
+| `vent` | number / string / list / boolean | – | panes with a ventilation grille at the top, counted from the left (`2`, `"1,2"`, `[1, 2]`), or `true` for all. Each room can set its own; not used for a room with two blinds |
+| `mount` | string | `inside` | `inside` (in the window opening) or `front` (in front of the frame, as wide as the headrail, with the cords along its outer edges). Not for shutters, awnings and skylights. Each room can set its own |
+| `wall` | boolean | `false` | a piece of wall around the window, with the sides of the opening. Each room can set its own |
+| `wall_color` | colour | light warm grey | colour of the wall. Each room can set its own |
+| `to_ceiling` | boolean | `false` | with `wall`, the wall runs up to the ceiling |
+| `to_floor` | boolean | `false` | with `wall`, the wall runs down to the floor, with a skirting board |
+| `sill` | boolean | `true` | the window sill. `false` for a window down to the floor. Each room can set its own |
 | `window_panes` | number / string / list | `1` | Panes of glass behind one blind: a number of equal panes, or widths such as `"1:2:1"` or `[1, 2, 1]` (up to 6). Each room can set its own; not used for a room with two blinds |
 | `cords` | boolean | `true` for pleated | Cords with small weights next to the fabric. Each room can set its own |
 | `headrail` | boolean | `true` | A bar above the window that the blind hangs from. Each room can set its own |
@@ -412,9 +415,9 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `weather` | entity | – | Weather entity: the glass turns greyer with clouds, and shows rain, snow and hail |
 | `rain_drops` | boolean | `true` | Raindrops, snowflakes and hailstones on the glass, when `weather` is set |
 | `invert_top` | boolean | `true` | Top rails report `100` at the top of the window, as MotionBlinds does. `false` for blinds such as Hunter Douglas PowerView. See [How the positions work](#how-the-positions-work) |
-| `tap_to_move` | boolean | `true` | 2.0 beta: tap the window to move the nearest rail there |
-| `travel_time` | number | `15` | 2.0 beta: seconds for a full move; the fabric glides at that speed after a button, tap or key. `0` = jump |
-| `battery_low` | number | `20` | 2.0 beta: show the battery label at or below this % |
+| `tap_to_move` | boolean | `true` | tap the window to move the nearest rail there |
+| `travel_time` | number | `15` | seconds for a full move; the fabric glides at that speed after a button, tap or key. `0` = jump |
+| `battery_low` | number | `20` | show the battery label at or below this % |
 | `debug` | boolean | `false` | Write every command the card sends to the browser console |
 
 ### Room
@@ -433,8 +436,8 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `left_name`, `right_name` | string | Labels under the small windows. Default: Left / Right |
 | `door` | entity | `binary_sensor` that is `on` when the door or window is open |
 | `door_side` | string | `both` (default), `left` or `right`: the blind the door sits behind |
-| `facing` | number / string | 2.0 beta: where the window looks out to, in degrees or `N`…`NW`. Shows when the sun shines on it |
-| `battery` | entity / list | 2.0 beta: battery sensor(s) in %, or low-battery binary sensor(s) |
+| `facing` | number / string | where the window looks out to, in degrees or `N`…`NW`. Shows when the sun shines on it |
+| `battery` | entity / list | battery sensor(s) in %, or low-battery binary sensor(s) |
 | `invert_top` | boolean | This room's own `invert_top`, when it differs from the card |
 | `blind_type`, `curtain_open`, `frame_style`, `window_ratio`, `window_panes`, `frosted_glass`, `cords`, `headrail`, `pleats`, `sill` | string / boolean | This room's own look. Leave them out to use the card's |
 | `fabric_color`, `rail_color`, `frame_color`, `glass_color`, `wall_color`, `fabric_opacity` | colour / number | This room's own colours. Leave them out to use the card's |
@@ -537,9 +540,20 @@ rooms:
     blind_type: curtain
 ```
 
-## 2.0 beta
+## New in 2.0
 
-Version 2.0 is in beta. To try it, turn on beta versions for this card when you download it in HACS or the Marketplace, and pick **2.0.0-beta.1**. Everything from 1.x keeps working. Found something odd? [Open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
+Everything from 1.x keeps working: there is nothing to change in your cards. What's new since 1.0:
+
+- **New types:** skylights and awnings, next to pleated, roller, shutter, venetian, curtain and vertical.
+- **Your own window:** its shape and panes of glass, frosted glass, a ventilation grille, no sill for a window down to the floor, the blind inside the opening or in front of the frame, and a piece of your own wall around it (see [Make it look like your own](#make-it-look-like-your-own)).
+- **Sun and battery:** which windows the sun shines on, and a warning when a blind's battery runs low.
+- **Tap and glide:** tap anywhere in the window to move a rail there; the fabric glides at the speed of your blind.
+- **Safer:** All down asks for a second tap when a door is open and passes your script the blinds to leave out; a door sensor that can't be reached counts as open; holding an arrow key sends one command, not dozens.
+- **Lighter:** one shared stylesheet for all cards, and no work when something else in the house changes.
+
+**One thing looks different:** the fabric of a blind now hangs as one piece over the whole frame, with the rails exactly as wide as the fabric and thin, light cords. In 1.x it only covered the glass. Roller shutters, awnings and skylights look as before.
+
+Found something odd? [Open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
 
 ### Skylights and awnings
 
@@ -609,6 +623,29 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 
 ## Changelog
 
+### 2.0.0
+
+The first stable 2.0. Everything from 1.x keeps working: there is nothing to change in your cards.
+
+**New since 1.0**
+
+- **New types:** skylights and awnings.
+- **Your own window:** frosted glass, a ventilation grille, no sill for a window down to the floor, the blind inside the opening or in front of the frame (`mount`), and a piece of your own wall around it (`wall`, `wall_color`, `to_ceiling`, `to_floor`).
+- **Sun and battery:** `facing` shows when the sun shines on a window; `battery` warns when a blind's battery runs low.
+- **Tap and glide:** tap anywhere in the window to move a rail there (`tap_to_move`); the fabric glides at the speed of your blind (`travel_time`).
+- **Safer:** All down asks for a second tap when a door is open and passes a script the blinds to leave out (`skip`); a door sensor that can't be reached counts as open; holding an arrow key sends one command.
+- **Lighter:** one shared stylesheet for all cards, and no work when something else in the house changes.
+- **Looks different:** a blind's fabric now hangs as one piece over the whole frame, with the rails as wide as the fabric and thin, light cords. Roller shutters, awnings and skylights look as before.
+
+See [New in 2.0](https://github.com/sebastiaan001/window-cover-card-pro#new-in-20) for examples, and the [changelog](https://github.com/sebastiaan001/window-cover-card-pro#changelog) for every detail.
+
+**Since 2.0.0-beta.4**
+
+- **Renamed: `ceiling` and `floor` are now `to_ceiling` and `to_floor`.** A room's `floor` already names the storey it is grouped under, so a room with `floor: true` got a heading "true" and the editor showed the wrong label for **Floor**. If you tried them in beta.3 or beta.4, rename them in your card.
+- Editor: **In front of the frame** is short enough for a phone, and **Wall around the window**, **Up to the ceiling** and **Down to the floor** got a line of explanation, in all 11 languages.
+- New screenshots for the README, all taken in Home Assistant with 2.0, and a screenshot of the wall.
+- Tested every type in Home Assistant: buttons, keys, tapping, the door lock and All down with a script that leaves out the blind behind an open door.
+
 ### 2.0.0-beta.4
 
 Safer and lighter.
@@ -625,7 +662,7 @@ Safer and lighter.
 
 - **The wall around the window**: `wall: true` draws a piece of plastered wall around the window, with the sides of the opening beside the frame (one in the light, one in the shade). Inside the opening the headrail sits between those sides; in front of the frame the blind hangs over them, with a soft shadow on the wall.
 - **Wall colour**: `wall_color`, in the editor with the other colours, or `--window-cover-wall-color` in your theme.
-- **Up to the ceiling, down to the floor**: `ceiling: true` and `floor: true` let the wall run up to a ceiling and down to a floor with a skirting board.
+- **Up to the ceiling, down to the floor**: `to_ceiling: true` and `to_floor: true` let the wall run up to a ceiling and down to a floor with a skirting board.
 - **The blind is one piece**: the fabric hangs over the whole frame, as wide as its headrail, and the black rails are exactly as wide as the fabric. Before, the fabric only covered the glass and the rails stuck out beside it. (Not for roller shutters, awnings and skylights.)
 - **Cords**: thin, light cords with small dark tensioners at the edge of the fabric. Inside the opening they hang along the edge; in front of the frame a little inwards, so you hardly see them.
 - Fix: with `mount: front` the rain drops showed on the fabric instead of hiding behind it.
