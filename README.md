@@ -570,6 +570,7 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 - **No sill**: `sill: false` for a window that runs down to the floor. A skylight has none by default.
 - **Ventilation grille**: `vent` puts a grille at the top of the panes you name (`2`, `"1,2"`), or of every pane (`true`).
 - All three in the editor under **Look**, in all 11 languages, and for the whole card or per room.
+- Fix: with `window_panes` and the realistic frame, each sash was a few pixels too wide, so the outer edge of the last pane fell outside the window and a strip of glass showed without a frame. (Since 1.18.0.)
 - Tests for all three.
 
 ### 2.0.0-beta.1

@@ -1030,7 +1030,7 @@ ha-card{padding:14px 16px}
 /* Window: the frame with a sash per pane, a thin glazing bead and a sill. */
 .frame{position:relative;height:124px;border:4px solid var(--frame);border-radius:2px;display:flex;gap:4px;background:var(--frame);touch-action:none;
   box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 78%,#000)}
-.sash{position:absolute;inset:0;border:3px solid var(--frame);pointer-events:none;
+.sash{position:absolute;inset:0;box-sizing:border-box;border:3px solid var(--frame);pointer-events:none;
   box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 82%,#000),inset 0 0 0 1px color-mix(in srgb,var(--frame) 68%,#000)}
 .sill{height:5px;border-radius:1px 1px 2px 2px;background:var(--frame);margin-top:1px;box-shadow:0 2px 0 color-mix(in srgb,var(--frame) 72%,#000)}
 .frame.simple{border-width:2px;border-radius:4px;gap:3px;box-shadow:none}
@@ -1053,9 +1053,11 @@ ha-card{padding:14px 16px}
 .frost{position:absolute;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(236,239,242,.78))}
 .transom{position:absolute;left:0;right:0;height:4px;background:var(--frame);pointer-events:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 78%,#000)}
 .transom.simple{height:3px;box-shadow:none}
-/* A ventilation grille at the top of a pane. */
-.vent{position:absolute;top:3px;height:max(5px,7%);pointer-events:none;border-radius:1px;
-  background:repeating-linear-gradient(to bottom,#7d8186 0 1px,#c3c6ca 1px 2.4px);box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 70%,#000)}
+/* A ventilation grille in the frame above a pane: the glass starts below it. */
+.vent{position:absolute;top:3px;height:max(8px,10%);pointer-events:none;background:var(--frame);
+  box-shadow:inset 0 -1px 0 color-mix(in srgb,var(--frame) 72%,#000)}
+.vent::before{content:"";position:absolute;left:1px;right:1px;top:1px;bottom:38%;border-radius:1px;
+  background:repeating-linear-gradient(to bottom,#6f7378 0 1px,#b9bcc0 1px 2.2px);box-shadow:0 0 0 .5px color-mix(in srgb,var(--frame) 55%,#000)}
 .vent.simple{top:0}
 .pane.outside .vent{z-index:1}
 .window.wrap{flex-wrap:wrap} /* a window_ratio with two blinds: the Left/Right windows go below */
