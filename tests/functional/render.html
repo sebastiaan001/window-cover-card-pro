@@ -74,5 +74,11 @@ T.run(async () => {
   T.ok("a bar above the frosted glass", fr.shadowRoot.querySelector(".transom"));
   T.eq("no sill", fr.shadowRoot.querySelectorAll(".sill").length, 0);
   T.eq("sill by default", sh.shadowRoot.querySelectorAll(".sill").length, 1);
+  // A ventilation grille in the second of two panes, and in all panes.
+  const vt = mount({ rooms: [{ name: "v", bottom: "cover.b", window_panes: 2, vent: 2 }] }, hass);
+  T.eq("one grille", vt.shadowRoot.querySelectorAll(".vent").length, 1);
+  T.ok("grille in the right pane", parseFloat(vt.shadowRoot.querySelector(".vent").style.left.replace("calc(", "")) >= 50, vt.shadowRoot.querySelector(".vent").style.left);
+  const va = mount({ rooms: [{ name: "a", bottom: "cover.b", window_panes: 3, vent: true }] }, hass);
+  T.eq("grilles in all panes", va.shadowRoot.querySelectorAll(".vent").length, 3);
 });
 </script></body></html>
