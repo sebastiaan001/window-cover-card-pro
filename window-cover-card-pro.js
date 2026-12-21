@@ -18,7 +18,7 @@
  */
 // @ts-check
 
-const CARD_VERSION = "2.0.4";
+const CARD_VERSION = "2.0.5";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
 const KEY_MS = 600;          // send the arrow keys' position this long after the last press
@@ -570,7 +570,6 @@ class WindowCoverCard extends HTMLElement {
       const k = r.cfg, panesW = r.split ? null : windowPanes(c, r.cfg), fp = frostedPct(c, r.cfg), vents = r.split ? null : ventPanes(c, r.cfg),
         frost = fp ? `<div class="frost" style="height:${fp}%"></div>` : "",
         cords = lookOn(c, k, "cords"), head = lookOn(c, k, "headrail"), simple = frameStyle(c, k) === "simple", type = blindType(c, k),
-        transom = fp ? `<div class="transom${simple ? " simple" : ""}" style="bottom:calc(${fp}% - 2px)"></div>` : "",
         wall = lookOn(c, k, "wall") && type !== "skylight";
       // A piece of wall around the window. Inside the opening the headrail sits between the reveals;
       // in front of the frame the blind hangs on the wall, over the reveals.
@@ -580,7 +579,7 @@ class WindowCoverCard extends HTMLElement {
       if (r.curtain) {
         // A curtain hangs in front of the window from a rod; its panels and a handle on their inner edge.
         const n = idx.length, co = r.curtainOpen;
-        let h = idx.map(i => `<div class="pane">${frost}<div class="drops"></div>${glass(panesW, simple, vents)}${transom}</div>`).join("");
+        let h = idx.map(i => `<div class="pane">${frost}<div class="drops"></div>${glass(panesW, simple, vents)}</div>`).join("");
         h += idx.map((i, j) => {
           const box = `left:calc(${j} * (100% - ${(n - 1) * 4}px) / ${n} + ${j * 4}px);width:calc((100% - ${(n - 1) * 4}px) / ${n})`;
           const panels = (co === "center" ? ["l", "r"] : [co === "left" ? "l" : "r"]).map(sd => `<div class="curtain-panel side-${sd} ${type}" data-curtain="${r.id}|${tg}|${i}|${sd}"></div>`).join("");
@@ -595,7 +594,7 @@ class WindowCoverCard extends HTMLElement {
       const front = mountFront(c, k), n = idx.length, layer = front || !["shutter", "awning", "skylight"].includes(type);
       const part = j => `left:calc(${j} * (100% - ${(n - 1) * 4}px) / ${n} + ${j * 4}px);width:calc((100% - ${(n - 1) * 4}px) / ${n})`;
       // Inside the opening the blind hangs in each pane; in front of the frame it hangs over the whole frame.
-      let h = idx.map(i => `<div class="pane${type === "shutter" || type === "awning" ? " outside" : ""}">${frost}<div class="drops"></div>${glass(panesW, simple, vents)}${transom}${layer ? "" : blind(i)}</div>`).join("");
+      let h = idx.map(i => `<div class="pane${type === "shutter" || type === "awning" ? " outside" : ""}">${frost}<div class="drops"></div>${glass(panesW, simple, vents)}${layer ? "" : blind(i)}</div>`).join("");
       // The blind hangs as one piece over the frame, as wide as its headrail: inside the opening it covers
       // the frame, in front of the frame it also covers the reveals and a strip of wall.
       if (layer) h += `<div class="blind-layer ${front ? "front-blind" : "inside-blind"}">${idx.map((i, j) => `<div class="front-part" style="${part(j)}">${blind(i)}</div>`).join("")}`;
@@ -1195,11 +1194,10 @@ ha-card{padding:14px 16px}
 .headrail.shutter{height:12px;border-radius:2px;background:var(--frame);box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 75%,#000),inset 0 -2px 0 color-mix(in srgb,var(--frame) 80%,#000)}
 .fabric.roller{box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 25%,transparent)}
 .fabric.shutter{background-image:repeating-linear-gradient(to bottom,color-mix(in srgb,#fff 18%,transparent) 0 1px,transparent 1px 5px,color-mix(in srgb,#000 22%,transparent) 5px 6px)}
-.pane.outside .sash,.pane.outside .mullion,.pane.outside .transom{z-index:1}
-/* Frosted glass at the bottom of the window, with a bar (transom) above it. */
-.frost{position:absolute;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(236,239,242,.78))}
-.transom{position:absolute;left:0;right:0;height:4px;background:var(--frame);pointer-events:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--frame) 78%,#000)}
-.transom.simple{height:3px;box-shadow:none}
+.pane.outside .sash,.pane.outside .mullion{z-index:1}
+/* Frosted glass at the bottom of the window: foil on the glass, with only a faint edge where it stops. */
+.frost{position:absolute;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(236,239,242,.78));box-shadow:0 -1px 0 rgba(0,0,0,.07)}
+
 /* A blind in front of the frame: as wide as the headrail, its cords along the outer edges. */
 .blind-layer{position:absolute;top:0;bottom:0;pointer-events:none}
 .inside-blind{left:-4px;right:-4px}.frame.simple .inside-blind{left:-2px;right:-2px}

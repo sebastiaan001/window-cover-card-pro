@@ -71,7 +71,7 @@ T.run(async () => {
   // Frosted glass and no sill (a window down to the floor).
   const fr = mount({ frosted_glass: 30, sill: false, rooms: [{ name: "f", bottom: "cover.b", window_panes: 2 }] }, hass);
   T.eq("frosted glass at 30%", fr.shadowRoot.querySelector(".frost").style.height, "30%");
-  T.ok("a bar above the frosted glass", fr.shadowRoot.querySelector(".transom"));
+  T.eq("frosted glass is foil: no bar above it", fr.shadowRoot.querySelectorAll(".transom").length, 0);
   T.eq("no sill", fr.shadowRoot.querySelectorAll(".sill").length, 0);
   T.eq("sill by default", sh.shadowRoot.querySelectorAll(".sill").length, 1);
   // A ventilation grille in the second of two panes, and in all panes.
