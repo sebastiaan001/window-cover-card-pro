@@ -18,7 +18,7 @@
  */
 // @ts-check
 
-const CARD_VERSION = "2.0.5";
+const CARD_VERSION = "2.0.6";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
 const KEY_MS = 600;          // send the arrow keys' position this long after the last press
@@ -393,6 +393,14 @@ const glassColor = (el, weather) => {
   const g = WEATHER_GREY[weather] || 0;
   if (g) { const l = .3 * c[0] + .59 * c[1] + .11 * c[2]; c = c.map(v => v + (l - v) * g); } // towards grey of the same brightness
   return `rgb(${c.map(Math.round).join(",")})`;
+};
+// Frosted foil lets light through but blurs it: a milky version of the glass colour. In daylight it is
+// light and white; at night it turns dark with the glass, just a little hazier than clear glass.
+const frostColor = rgb => {
+  const c = (String(rgb).match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
+  if (c.length < 3) return "";
+  const lum = (.3 * c[0] + .59 * c[1] + .11 * c[2]) / 255, k = .05 + .55 * lum;
+  return `rgb(${c.map(v => Math.round(v + (236 - v) * k)).join(",")})`;
 };
 const sunGlassOn = c => c.sun_glass !== false;
 // Static drops on the glass for rain, snow and hail (60px tiles).
@@ -830,7 +838,7 @@ class WindowCoverCard extends HTMLElement {
         });
       }
       const card = root.querySelector(`[data-room="${r.id}"]`);
-      if (card) { card.style.setProperty("--drops", drops); if (glass) card.style.setProperty("--glass", glass); }
+      if (card) { card.style.setProperty("--drops", drops); if (glass) { card.style.setProperty("--glass", glass); card.style.setProperty("--frost", frostColor(glass)); } }
       const live = (this._drag && this._drag.r === r && this._drag) || (this._kb && this._kb.d.r === r && this._kb.d);
       const ps = r.panes.map((p, i) => (live && live.vals[i]) || this._pane(p));
       const st = this._status(r, ps);
@@ -1196,7 +1204,7 @@ ha-card{padding:14px 16px}
 .fabric.shutter{background-image:repeating-linear-gradient(to bottom,color-mix(in srgb,#fff 18%,transparent) 0 1px,transparent 1px 5px,color-mix(in srgb,#000 22%,transparent) 5px 6px)}
 .pane.outside .sash,.pane.outside .mullion{z-index:1}
 /* Frosted glass at the bottom of the window: foil on the glass, with only a faint edge where it stops. */
-.frost{position:absolute;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(236,239,242,.78));box-shadow:0 -1px 0 rgba(0,0,0,.07)}
+.frost{position:absolute;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(180deg,var(--frost,rgba(255,255,255,.7)),var(--frost,rgba(236,239,242,.78)));box-shadow:0 -1px 0 rgba(0,0,0,.07)}
 
 /* A blind in front of the frame: as wide as the headrail, its cords along the outer edges. */
 .blind-layer{position:absolute;top:0;bottom:0;pointer-events:none}

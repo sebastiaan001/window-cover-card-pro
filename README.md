@@ -262,7 +262,7 @@ rooms:
 
 ![A wide window with a narrow pane on each side, patio doors behind one curtain, and a square window with two panes](images/shapes.png)
 
-Windows with frosted glass at the bottom get `frosted_glass`: the height in % from the bottom, like frosted foil on the glass. A window that runs down to the floor has no sill: `sill: false`. A blind mounted in front of the frame, wider than the window, gets `mount: front`: the fabric covers the frame and the cords run along its outer edges. The default, `inside`, hangs it inside the window opening. A ventilation grille at the top of a pane: `vent` with the pane numbers counted from the left (`2`, `"1,2"`), or `true` for every pane.
+Windows with frosted glass at the bottom get `frosted_glass`: the height in % from the bottom, like frosted foil on the glass. It follows the sky like the rest of the glass: light by day, dark at night. A window that runs down to the floor has no sill: `sill: false`. A blind mounted in front of the frame, wider than the window, gets `mount: front`: the fabric covers the frame and the cords run along its outer edges. The default, `inside`, hangs it inside the window opening. A ventilation grille at the top of a pane: `vent` with the pane numbers counted from the left (`2`, `"1,2"`), or `true` for every pane.
 
 ```yaml
 type: custom:window-cover-card-pro
@@ -616,6 +616,10 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 - **Something else**: add `debug: true` to the card, and every command it sends is written to the browser console. Then [open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
 
 ## Changelog
+
+### 2.0.6
+
+- **Frosted glass follows the sky**: like clear glass, frosted glass now changes with the sun. By day it is light and milky; at dusk it takes on the evening colour; at night it turns dark, just a little hazier than the clear glass above it, the way frosted foil looks from inside after dark. With `sun_glass: false` or your own `glass_color` it stays light as before.
 
 ### 2.0.5
 
