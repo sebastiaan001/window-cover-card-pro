@@ -262,7 +262,7 @@ rooms:
 
 ![A wide window with a narrow pane on each side, patio doors behind one curtain, and a square window with two panes](images/shapes.png)
 
-Windows with frosted glass at the bottom get `frosted_glass`: the height in % from the bottom, with a bar above it. A window that runs down to the floor has no sill: `sill: false`. A blind mounted in front of the frame, wider than the window, gets `mount: front`: the fabric covers the frame and the cords run along its outer edges. The default, `inside`, hangs it inside the window opening. A ventilation grille at the top of a pane: `vent` with the pane numbers counted from the left (`2`, `"1,2"`), or `true` for every pane.
+Windows with frosted glass at the bottom get `frosted_glass`: the height in % from the bottom, like frosted foil on the glass. A window that runs down to the floor has no sill: `sill: false`. A blind mounted in front of the frame, wider than the window, gets `mount: front`: the fabric covers the frame and the cords run along its outer edges. The default, `inside`, hangs it inside the window opening. A ventilation grille at the top of a pane: `vent` with the pane numbers counted from the left (`2`, `"1,2"`), or `true` for every pane.
 
 ```yaml
 type: custom:window-cover-card-pro
@@ -397,7 +397,7 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `fabric_opacity` | number | `100` | How solid the fabric looks, `10` to `100`. Lower lets the window show through. Each room can set its own |
 | `frame_style` | string | `realistic` | `realistic`: frame, sash and a deep sill. `simple`: a thin frame. Each room can set its own |
 | `window_ratio` | string | `tall` | Shape of the window: `tall`, `square`, `landscape` (4:3), `wide` (2:1), or width:height such as `3:4`. Each room can set its own |
-| `frosted_glass` | number | `0` | frosted glass at the bottom of the window, in % of its height, with a bar above it. Each room can set its own |
+| `frosted_glass` | number | `0` | frosted glass (foil) at the bottom of the window, in % of its height. Each room can set its own |
 | `vent` | number / string / list / boolean | – | panes with a ventilation grille at the top, counted from the left (`2`, `"1,2"`, `[1, 2]`), or `true` for all. Each room can set its own; not used for a room with two blinds |
 | `mount` | string | `inside` | `inside` (in the window opening) or `front` (in front of the frame, as wide as the headrail, with the cords along its outer edges). Not for shutters, awnings and skylights. Each room can set its own |
 | `wall` | boolean | `false` | a piece of wall around the window, with the sides of the opening. Each room can set its own |
@@ -616,6 +616,10 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 - **Something else**: add `debug: true` to the card, and every command it sends is written to the browser console. Then [open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
 
 ## Changelog
+
+### 2.0.5
+
+- Fix: frosted glass is now drawn as what it usually is, foil on the glass, with only a faint edge where it stops. Before, a frame-coloured bar ran across the whole window above it, over the sashes and the mullion.
 
 ### 2.0.4
 
