@@ -72,6 +72,13 @@ T.run(async () => {
   const fr = mount({ frosted_glass: 30, sill: false, rooms: [{ name: "f", bottom: "cover.b", window_panes: 2 }] }, hass);
   T.eq("frosted glass at 30%", fr.shadowRoot.querySelector(".frost").style.height, "30%");
   T.eq("frosted glass is foil: no bar above it", fr.shadowRoot.querySelectorAll(".transom").length, 0);
+  // Frosted glass follows the sky: light by day, dark at night.
+  const night = mount({ frosted_glass: 30, rooms: [{ name: "n", bottom: "cover.b" }] }, fakeHass([S("cover.b", { current_position: 100 }), S("sun.sun", { elevation: -20 }, "below_horizon")]));
+  const day = mount({ frosted_glass: 30, rooms: [{ name: "d", bottom: "cover.b" }] }, fakeHass([S("cover.b", { current_position: 100 }), S("sun.sun", { elevation: 40 }, "above_horizon")]));
+  await wait(30);
+  const lum = el => { const m = getComputedStyle(el.shadowRoot.querySelector(".frost")).backgroundImage.match(/\d+/g).slice(0, 3).map(Number); return .3 * m[0] + .59 * m[1] + .11 * m[2]; };
+  T.ok("frosted glass is dark at night", lum(night) < 110, lum(night));
+  T.ok("and light by day", lum(day) > 200, lum(day));
   T.eq("no sill", fr.shadowRoot.querySelectorAll(".sill").length, 0);
   T.eq("sill by default", sh.shadowRoot.querySelectorAll(".sill").length, 1);
   // A ventilation grille in the second of two panes, and in all panes.
