@@ -617,9 +617,32 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 
 ## Changelog
 
+### 2.0.7
+
+Bug fixes from a full review of the code. Every fix has a test.
+
+**Editor**
+
+- **Add button** starts from the buttons the room really has. For an awning, a curtain, a vertical blind or slats that only tilt it used Up / Stop / Down, so **Up** on an awning rolled it *out*.
+- Editing a button that tilts the slats (`tilt`) no longer turns it into an empty script button. Tilt buttons can now be edited: **Tilt** is in the list of actions for blinds with slats.
+- Editing a button with a position, or Stop, keeps its `door_check`.
+- Choosing another blind type no longer removes the wall, ceiling, floor and sill settings.
+- A room can be called "card": the name was wiped while you typed it.
+- Buttons in the editor have their border and spacing back.
+
+**Card**
+
+- A message such as "The door is open…" no longer stays on the card for good when you leave the dashboard and come back (since 2.0.0-beta.4).
+- If a blind never reaches the position you sent, the card goes back to the real position after 90 seconds, instead of only at the next state change.
+- When Home Assistant refuses a command for a group of two blinds, the card goes back to their real position straight away.
+- A blind with only a top rail can be dragged all the way open; it stopped at 92%.
+- An impossible `window_panes` (such as `-1`) no longer breaks the card.
+- Slats with only a `tilt` entity show the entity's name when the room has none, and say so when that entity doesn't exist.
+- **All down** only asks for a second tap for rooms with a bottom rail that can go down.
+
 ### 2.0.6
 
-- **Frosted glass follows the sky**: like clear glass, frosted glass now changes with the sun. By day it is light and milky; at dusk it takes on the evening colour; at night it turns dark, just a little hazier than the clear glass above it, the way frosted foil looks from inside after dark. With `sun_glass: false` or your own `glass_color` it stays light as before.
+- **Frosted glass follows the sky**: like clear glass, frosted glass now changes with the sun. By day it is light and milky; at dusk it takes on the evening colour; at night it turns dark, just a little hazier than the clear glass above it, the way frosted foil looks from inside after dark. With `sun_glass: false` it stays light as before.
 
 ### 2.0.5
 
