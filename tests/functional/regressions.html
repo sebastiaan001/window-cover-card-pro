@@ -1,0 +1,72 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><script src="harness.js"></script><script src="card.js"></script></head><body style="width:900px"><script>
+// Bugs found in the code review for 2.0.7: each of these went wrong in 2.0.6.
+T.run(async () => {
+  const editor = cfg => {
+    const el = document.createElement("window-cover-card-pro-editor"); el.hass = fakeHass([]);
+    el.setConfig(cfg); let last = cfg; el.addEventListener("config-changed", e => { last = e.detail.config; });
+    document.body.appendChild(el); if (!el.shadowRoot) el._render();
+    return { el, root: el.shadowRoot, last: () => last };
+  };
+  const send = (f, v) => f.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...f.data, ...v } } }));
+  const cov = (id, pos) => S(id, { current_position: pos });
+
+  // Editor: "Add button" starts from the buttons the room really has.
+  const add = room => { const e = editor({ rooms: [room] }); e.root.querySelector('[data-act="addBtn"]').click(); return e.last().rooms[0].buttons; };
+  T.eq("add button: awning keeps Extend/Retract", add({ bottom: "cover.a", blind_type: "awning" }).slice(0, 3).map(b => b.name), ["Extend", "Stop", "Retract"]);
+  T.eq("add button: curtain keeps Open/Close", add({ bottom: "cover.a", blind_type: "curtain" }).slice(0, 3).map(b => b.name), ["Open", "Stop", "Close"]);
+  T.eq("add button: tilt-only slats keep their tilt", add({ tilt: "cover.a", blind_type: "venetian" }).slice(0, 3).map(b => b.tilt), [100, undefined, 0]);
+
+  // Editor: renaming a button keeps what the form has no field for.
+  const ren = b => { const e = editor({ rooms: [{ bottom: "cover.a", buttons: [b] }] }); send(e.root.querySelector("[data-buttons] ha-form"), { name: "New" }); return e.last().rooms[0].buttons[0]; };
+  T.eq("rename keeps tilt", ren({ name: "x", tilt: 40 }), { name: "New", icon: "mdi:blinds", tilt: 40 });
+  T.eq("rename keeps door_check on a position", ren({ name: "x", position: { bottom: 0 }, door_check: false }).door_check, false);
+  const be = editor({ rooms: [{ bottom: "cover.a", buttons: [{ name: "x", action: "stop" }] }] });
+  T.ok("button box is styled", be.root.querySelector("[data-buttons] > .button-box"));
+
+  // Editor: another blind type keeps the wall and the sill; a room can be called "card".
+  const ty = editor({ wall: true, to_floor: true, sill: false, cords: false, rooms: [{ bottom: "cover.a" }] });
+  send(ty.root.querySelector("[data-general] ha-form"), { blind_type: "roller" });
+  T.eq("type change keeps the wall", [ty.last().wall, ty.last().to_floor, ty.last().sill, "cords" in ty.last()], [true, true, false, false]);
+  const nm = editor({ rooms: [{ name: "car", bottom: "cover.a" }] });
+  send(nm.root.querySelector("[data-form] ha-form"), { name: "card" });
+  T.eq("a room can be called card", nm.last().rooms[0].name, "card");
+
+  // Impossible numbers of panes don't break the card.
+  for (const v of [-1, NaN, 1e10, "99999999999"]) {
+    let err = ""; try { mount({ window_panes: v, rooms: [{ bottom: "cover.a" }] }, fakeHass([cov("cover.a", 50)])); } catch (e) { err = String(e); }
+    T.eq(`window_panes ${v}`, err, "");
+  }
+
+  // Leaving the page: messages and the dragging state don't stick.
+  const d1 = mount({ rooms: [{ name: "d", bottom: "cover.a" }] }, fakeHass([cov("cover.a", 50)]));
+  d1._say("r0", "hello"); d1.shadowRoot.querySelector(".room").classList.add("dragging");
+  d1.remove(); document.body.appendChild(d1);
+  T.eq("message gone after coming back", d1.shadowRoot.querySelector("[data-msg]").textContent, "");
+  T.ok("not dragging after coming back", !d1.shadowRoot.querySelector(".dragging"));
+  const d2 = mount({ rooms: [{ name: "d", bottom: "cover.a" }] }, fakeHass([S("cover.a", { current_position: 50 }, "opening")]));
+  key(d2.shadowRoot.querySelector("[data-grip]"), "ArrowDown"); d2.remove();
+  T.eq("no timer left on a removed card", d2._wakeAt, 0);
+
+  // A sent position the blind never reaches is let go in time, without another state change.
+  const p1 = mount({ sun_glass: false, rooms: [{ name: "p", bottom: "cover.a" }] }, fakeHass([cov("cover.a", 50)]));
+  p1.shadowRoot.querySelectorAll(".btn")[2].click();
+  T.ok("a redraw is planned for when the sent position expires", p1._wakeAt > Date.now() + 60000);
+
+  // A refused group command also lets go of the separate blinds.
+  const g1 = mount({ rooms: [{ name: "g", bottom: "cover.g", left_bottom: "cover.l", right_bottom: "cover.r" }] }, fakeHass([cov("cover.g", 50), cov("cover.l", 50), cov("cover.r", 50)], { fail: true }));
+  g1.shadowRoot.querySelectorAll(".btn")[2].click(); await wait(50);
+  T.eq("refused group: nothing pending", Object.keys(g1._pending), []);
+
+  // A blind with only a top rail can be dragged all the way open.
+  const h3 = fakeHass([cov("cover.t", 100)]);
+  const t1 = mount({ rooms: [{ name: "t", top: "cover.t" }] }, h3);
+  key(t1.shadowRoot.querySelector("[data-grip]"), "End"); await wait(750);
+  T.eq("top-down only: End opens it as far as the Open button", h3.calls[0] && h3.calls[0].position, 1);
+
+  // Names and missing entities for slats that only tilt.
+  const n1 = mount({ rooms: [{ blind_type: "venetian", tilt: "cover.slats" }] }, fakeHass([S("cover.slats", { friendly_name: "Hall slats", current_tilt_position: 50 })]));
+  T.eq("tilt-only room takes the cover's name", n1.shadowRoot.querySelector(".name").textContent, "Hall slats");
+  const n2 = mount({ rooms: [{ name: "n", blind_type: "venetian", tilt: "cover.typo" }] }, fakeHass([]));
+  T.ok("a missing tilt entity is named", n2.shadowRoot.querySelector("[data-state]").textContent.includes("cover.typo"));
+});
+</script></body></html>

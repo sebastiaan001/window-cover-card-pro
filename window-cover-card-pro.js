@@ -18,7 +18,7 @@
  */
 // @ts-check
 
-const CARD_VERSION = "2.0.6";
+const CARD_VERSION = "2.0.7";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
 const KEY_MS = 600;          // send the arrow keys' position this long after the last press
@@ -316,8 +316,9 @@ const windowSize = (ratio, split) => {
 // window_panes: the glass panes behind one blind. A number (equal panes) or widths such as "1:2:1" or [1, 2, 1].
 const windowPanes = (card, room) => {
   const v = room.window_panes !== undefined ? room.window_panes : card.window_panes;
-  const list = Array.isArray(v) ? v : typeof v === "number" ? Array(Math.round(v)).fill(1)
-    : typeof v === "string" ? (/^\s*\d+\s*$/.test(v) ? Array(Math.round(+v)).fill(1) : v.split(/[:,\s]+/)) : [];
+  const equal = n => n > 1 ? Array(Math.min(6, Math.round(n))).fill(1) : []; // at most 6 panes
+  const list = Array.isArray(v) ? v : typeof v === "number" ? equal(v)
+    : typeof v === "string" ? (/^\s*\d+\s*$/.test(v) ? equal(+v) : v.split(/[:,\s]+/)) : [];
   const w = list.map(x => +String(x).replace(",", ".")).filter(x => Number.isFinite(x) && x > 0).slice(0, 6);
   return w.length > 1 ? w : null;
 };
@@ -370,7 +371,10 @@ const hasBottom = r => !!(r.bottom || r.left_bottom || r.right_bottom);
 const hasTopRail = r => !!(r.top || r.left_top || r.right_top);
 const topOnly = r => !hasBottom(r) && hasTopRail(r);
 // Two rails keep their 1 / 99 so they never press against each other or the headrail.
-const defaultButtons = r => topOnly(r) ? TOP_ONLY_BUTTONS : !hasTopRail(r) ? SINGLE_BUTTONS : DEFAULT_BUTTONS;
+const defaultButtons = (card, r) => { const type = blindType(card, r); return SIDEWAYS.includes(type) ? CURTAIN_BUTTONS : type === "awning" ? AWNING_BUTTONS
+  : topOnly(r) ? TOP_ONLY_BUTTONS : !hasTopRail(r) ? SINGLE_BUTTONS : DEFAULT_BUTTONS; };
+// Slats with only a tilt entity, or a cover that reports a tilt but no position: they only turn.
+const noPosition = (hass, ent) => { const s = hass && hass.states && hass.states[ent]; return !!(s && s.attributes && s.attributes.current_position === undefined && s.attributes.current_tilt_position !== undefined); };
 
 // Colours: the card stores "#rrggbb" (or any CSS colour typed in YAML); the editor's picker uses [r, g, b].
 const COLOR_KEYS = [["fabric_color", "--fabric"], ["rail_color", "--rail"], ["frame_color", "--frame"], ["glass_color", "--glass"], ["wall_color", "--wall"]];
@@ -420,7 +424,7 @@ const toRgb = (v, key) => {
   return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 };
 // fabric_opacity: 100 = blackout (default), lower lets the window show through the fabric.
-// frosted_glass: % of the window, from the bottom, with frosted glass and a bar above it (0 = none).
+// frosted_glass: % of the window, from the bottom, with frosted foil on the glass (0 = none).
 const frostedPct = (card, room) => {
   const v = room.frosted_glass !== undefined ? room.frosted_glass : card.frosted_glass;
   const n = Math.round(+v); return Number.isFinite(n) && n > 0 ? Math.min(90, n) : 0;
@@ -496,7 +500,7 @@ class WindowCoverCard extends HTMLElement {
       panes.forEach(p => { p.tiltish = tiltish; p.awning = awning; });
       // Only a tilt entity: the slats cover the whole window and only turn.
       const tiltStatic = tiltish && !hasBottom(r) && !hasTopRail(r) && !!r.tilt;
-      const baseButtons = curtain ? CURTAIN_BUTTONS : awning ? AWNING_BUTTONS : defaultButtons(r);
+      const baseButtons = defaultButtons(c, r);
       const buttons = (Array.isArray(r.buttons) ? r.buttons : baseButtons).filter(Boolean);
       return { id: `r${i}`, cfg: r, split, topOnly: topOnly(r) || curtain, curtain, tiltish, tiltStatic, awning, facing: facingDeg(r.facing), batteries: [].concat(r.battery || []).filter(Boolean), curtainOpen: curtainOpen(c, r), label: r.name || "", panes, both: { top: r.top, bottom: r.bottom }, doorPanes, buttons, baseButtons, floor: r.floor || "" };
     });
@@ -532,12 +536,17 @@ class WindowCoverCard extends HTMLElement {
 
   // Stop timers and the resize observer when the card leaves the page (e.g. switching dashboards).
   disconnectedCallback() {
-    clearTimeout(this._wakeTimer); this._wakeAt = 0;
-    Object.keys(this).filter(k => k.startsWith("_mt")).forEach(k => clearTimeout(this[k]));
-    if (this._ro) { this._ro.disconnect(); this._ro = null; }
-    if (this._outside) document.removeEventListener("click", this._outside, true);
     this._drag = null;
     this._flushKeys(); // a position you were still choosing with the keys still goes out
+    clearTimeout(this._wakeTimer); this._wakeAt = 0;
+    // The DOM stays as it is until the card comes back, so clear what a timer or a pointer would have cleared.
+    Object.keys(this).filter(k => k.startsWith("_mt")).forEach(k => clearTimeout(this[k]));
+    if (this.shadowRoot) {
+      this.shadowRoot.querySelectorAll("[data-msg],[data-house-msg]").forEach(el => { el.textContent = ""; });
+      this.shadowRoot.querySelectorAll(".dragging").forEach(el => el.classList.remove("dragging"));
+    }
+    if (this._ro) { this._ro.disconnect(); this._ro = null; }
+    if (this._outside) document.removeEventListener("click", this._outside, true);
   }
   connectedCallback() {
     // Close the ⋯ menu on a click anywhere outside the card.
@@ -695,7 +704,7 @@ class WindowCoverCard extends HTMLElement {
   }
 
   // ---------- state ----------
-  _roomName(r) { const k = r.cfg; return k.name || this._friendly(k.bottom || k.left_bottom || k.top || k.left_top); }
+  _roomName(r) { const k = r.cfg; return k.name || this._friendly(k.bottom || k.left_bottom || k.top || k.left_top || k.tilt); }
   _friendly(e) { const s = this._hass && this._hass.states[e]; return (s && s.attributes.friendly_name) || e || ""; }
   _pos(e) {
     if (!e) return null;
@@ -750,6 +759,7 @@ class WindowCoverCard extends HTMLElement {
   }
   // Redraw once the "moving" window runs out, as no state change may come to trigger it.
   _wake(ms) {
+    if (!this.isConnected) return;
     const at = Date.now() + ms;
     if (this._wakeAt && this._wakeAt <= at) return;
     clearTimeout(this._wakeTimer);
@@ -758,7 +768,7 @@ class WindowCoverCard extends HTMLElement {
   }
   _status(r, ps) {
     const t = this._t;
-    const missing = r.panes.concat([r.both]).flatMap(p => [p.top, p.bottom]).find(e => e && !this._hass.states[e]);
+    const missing = r.panes.concat([r.both]).flatMap(p => [p.top, p.bottom]).concat(r.tiltish ? r.cfg.tilt : []).find(e => e && !this._hass.states[e]);
     if (missing) return t.missing(missing);
     if (ps.some(x => !x)) return t.unknown;
     if (this._tiltOnly(r)) {
@@ -911,6 +921,10 @@ class WindowCoverCard extends HTMLElement {
         b.querySelector("ha-icon").setAttribute("icon", lock ? "mdi:lock" : (k.icon || "mdi:blinds"));
       });
     });
+    // A sent position the blind never reaches: redraw when it expires, as no state change may come.
+    Object.keys(this._pending).forEach(e => { if (Date.now() > this._pending[e].until) delete this._pending[e]; });
+    const until = Object.values(this._pending).map(p => p.until);
+    if (until.length) this._wake(Math.max(0, Math.min(...until) - Date.now()));
     const house = root.querySelector("[data-house]");
     if (house) house.textContent = t.roomsDown(down, this._rooms.length) + (open.length ? ` · ${t.doorOpenList(open.join(", "))}` : "");
   }
@@ -921,7 +935,11 @@ class WindowCoverCard extends HTMLElement {
     // If Home Assistant refuses the command (it shows its own message), forget the position we
     // asked for, so the card goes back to what the blind really reports.
     return Promise.resolve(this._hass.callService(domain, service, data)).catch(err => {
-      [].concat((data && data.entity_id) || []).forEach(e => delete this._pending[e]);
+      [].concat((data && data.entity_id) || []).forEach(e => {
+        delete this._pending[e];
+        // A group for both blinds: the position was remembered for each blind.
+        this._rooms.forEach(r => ["top", "bottom"].forEach(k => { if (r.both[k] === e) r.panes.forEach(p => delete this._pending[p[k]]); }));
+      });
       if (this._config.debug) console.warn("window-cover-card-pro", service, err);
       this._update();
     });
@@ -963,7 +981,7 @@ class WindowCoverCard extends HTMLElement {
       const up = el.dataset.all === "up";
       // The card can't stop your script from lowering a blind in front of an open door. So with a door
       // open it asks for a second tap first, and hands the script those covers as `skip`, to leave out.
-      const doors = up ? [] : this._rooms.filter(r => r.doorPanes.length && this._doorOpen(r));
+      const doors = up ? [] : this._rooms.filter(r => r.doorPanes.length && hasBottom(r.cfg) && this._doorOpen(r));
       if (doors.length && !(this._allSure > Date.now())) {
         this._allSure = Date.now() + 5000;
         this._say("house", t.confirmAllDown(doors.map(r => this._roomName(r)).join(", ")));
@@ -1029,7 +1047,7 @@ class WindowCoverCard extends HTMLElement {
   }
   // Entities to move for the whole room: the "Both" group if given, otherwise each blind.
   // A cover that reports a tilt but no position: it can only turn its slats.
-  _noPosition(ent) { const s = this._hass && this._hass.states[ent]; return !!(s && s.attributes && s.attributes.current_position === undefined && s.attributes.current_tilt_position !== undefined); }
+  _noPosition(ent) { return noPosition(this._hass, ent); }
   _tiltOnly(r) { return r.tiltStatic || (r.tiltish && !!r.both.bottom && this._noPosition(r.both.bottom)) || (r.tiltish && r.panes.every(p => p.bottom && this._noPosition(p.bottom))); }
   // Tilt (venetian blinds): the room's own `tilt` entity, or else the bottom covers.
   _tiltEnts(r) { return r.cfg.tilt ? [r.cfg.tilt] : this._targets(r).bottom.length ? this._targets(r).bottom : r.panes.map(p => p.bottom).filter(Boolean); }
@@ -1062,7 +1080,8 @@ class WindowCoverCard extends HTMLElement {
     const d = this._drag, r = d.r;
     const door = this._doorOpen(r) ? r.doorPanes.filter(i => d.idx.includes(i)) : [];
     if (d.w === "t") {
-      v = Math.max(0, Math.min(v, ...d.idx.map(i => d.vals[i].b - GAP)));
+      // Without a bottom rail there is nothing to keep a distance from: open as far as the Open button does.
+      v = Math.max(0, Math.min(v, ...d.idx.map(i => r.panes[i].bottom ? d.vals[i].b - GAP : 99)));
       d.idx.forEach(i => { d.vals[i].t = v; });
     } else {
       v = Math.min(100, Math.max(v, ...d.idx.map(i => d.vals[i].t + GAP)));
@@ -1923,7 +1942,7 @@ class WindowCoverCardEditor extends HTMLElement {
         if (v.curtain_open === "left" || v.curtain_open === "right") c.curtain_open = v.curtain_open; else delete c.curtain_open;
         const typeChanged = (c.blind_type || "pleated") !== (v.blind_type || "pleated");
         if (v.blind_type && v.blind_type !== "pleated") c.blind_type = v.blind_type; else delete c.blind_type;
-        if (typeChanged) { LOOK_KEYS.forEach(k => delete c[k]); this._fire(); this._render(); return; } // let the type pick cords and pleats
+        if (typeChanged) { ["cords", "headrail", "pleats"].forEach(k => delete c[k]); this._fire(); this._render(); return; } // let the type pick cords and pleats
         const hadWeather = !!c.weather;
         if (v.weather) c.weather = v.weather; else delete c.weather;
         if (v.rain_drops === false && c.weather) c.rain_drops = false; else delete c.rain_drops; // on is the default
@@ -2012,7 +2031,7 @@ class WindowCoverCardEditor extends HTMLElement {
       const wasOn = this._colorData(r, c).custom_colors;
       Object.keys(r).forEach(k => delete r[k]);
       Object.assign(r, colors);
-      Object.entries(v).forEach(([k, val]) => { if (k !== "invert_top" && k !== "custom_colors" && !STYLE_KEYS.includes(k) && val !== "" && val !== undefined && val !== null && val !== "card") r[k] = val; });
+      Object.entries(v).forEach(([k, val]) => { if (k !== "invert_top" && k !== "custom_colors" && !STYLE_KEYS.includes(k) && val !== "" && val !== undefined && val !== null && !(val === "card" && ["blind_type", "curtain_open", "window_ratio"].includes(k))) r[k] = val; });
       delete r.window_ratio_text;
       if (Array.isArray(r.battery)) { if (!r.battery.length) delete r.battery; else if (r.battery.length === 1) r.battery = r.battery[0]; }
       if (r.facing !== undefined && !Number.isFinite(+r.facing)) delete r.facing; else if (r.facing !== undefined) r.facing = +r.facing;
@@ -2035,7 +2054,7 @@ class WindowCoverCardEditor extends HTMLElement {
     else r.buttons.forEach((b, j) => bl.appendChild(this._buttonEl(r, b, j)));
     tools("addBtn", () => {
       // Copy the standard buttons, with their names in the card's language ("@up" -> "Up").
-      if (!Array.isArray(r.buttons)) r.buttons = defaultButtons(r).map(b => ({ ...b, name: this._cardT[b.name.slice(1)] || b.name, ...(b.position ? { position: { ...b.position } } : {}) }));
+      if (!Array.isArray(r.buttons)) r.buttons = this._standardButtons(r).map(b => ({ ...b, name: this._cardT[b.name.slice(1)] || b.name, ...(b.position ? { position: { ...b.position } } : {}) }));
       r.buttons.push({ name: "", icon: "mdi:blinds", script: "" });
       this._fire(); this._render();
     });
@@ -2043,12 +2062,19 @@ class WindowCoverCardEditor extends HTMLElement {
     return det;
   }
 
+  // The buttons a room has when it sets none, the way the card picks them.
+  _standardButtons(r) {
+    const c = this._config, main = r.bottom || r.left_bottom;
+    const tiltOnly = TILTING.includes(blindType(c, r)) && (main ? noPosition(this._hass, main) : !hasTopRail(r) && !!r.tilt);
+    return tiltOnly ? TILT_BUTTONS : defaultButtons(c, r);
+  }
+
   _buttonEl(r, b, j) {
-    const t = this._t;
+    const t = this._t, tiltName = this._cardT.tilt;
     const dom = b.entity ? b.entity.split(".")[0] : "";
-    const type = b.action === "stop" ? "stop" : b.position ? "position" : dom === "scene" ? "scene" : dom && dom !== "script" ? "entity" : "script";
+    const type = b.action === "stop" ? "stop" : b.tilt !== undefined ? "tilt" : b.position ? "position" : dom === "scene" ? "scene" : dom && dom !== "script" ? "entity" : "script";
     const box = document.createElement("div");
-    box.className = "btn";
+    box.className = "button-box";
     box.innerHTML = `<div class="button-tools"><button data-button-act="up" ${j === 0 ? "disabled" : ""}><ha-icon icon="mdi:arrow-up"></ha-icon></button>
       <button data-button-act="down" ${j === r.buttons.length - 1 ? "disabled" : ""}><ha-icon icon="mdi:arrow-down"></ha-icon></button>
       <button data-button-act="del"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
@@ -2057,8 +2083,10 @@ class WindowCoverCardEditor extends HTMLElement {
       { type: "grid", name: "", schema: [{ name: "name", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] },
       { name: "btype", selector: { select: { mode: "dropdown", options: [
         { value: "script", label: t.t_script }, { value: "scene", label: t.t_scene },
-        { value: "entity", label: t.t_entity }, { value: "position", label: t.t_position }, { value: "stop", label: t.t_stop }] } } },
+        { value: "entity", label: t.t_entity }, { value: "position", label: t.t_position }, { value: "stop", label: t.t_stop },
+        ...(type === "tilt" || TILTING.includes(blindType(this._config, r)) ? [{ value: "tilt", label: tiltName }] : [])] } } },
     ];
+    if (type === "tilt") schema.push({ name: "tilt_pos", label: tiltName, selector: { number: { min: 0, max: 100, mode: "box", unit_of_measurement: "%" } } });
     if (type === "script") schema.push({ name: "script", selector: { entity: { domain: "script" } } });
     if (type === "scene") schema.push({ name: "scene", selector: { entity: { domain: "scene" } } });
     if (type === "entity") schema.push({ name: "entity", selector: { entity: { domain: ["automation", "button", "input_button"] } } });
@@ -2069,16 +2097,19 @@ class WindowCoverCardEditor extends HTMLElement {
     // A script can also be given as `entity: script.x`; the editor shows it in the script field.
     const data = { name: b.name, icon: b.icon, btype: type, script: b.script || (dom === "script" ? b.entity : undefined),
       scene: type === "scene" ? b.entity : undefined, entity: type === "entity" ? b.entity : undefined,
-      pos_top: b.position && b.position.top, pos_bottom: b.position && b.position.bottom, door_check: !!b.door_check };
+      tilt_pos: b.tilt, pos_top: b.position && b.position.top, pos_bottom: b.position && b.position.bottom, door_check: !!b.door_check };
     const f = this._form(data, schema, v => {
       const nb = { name: v.name || "", icon: v.icon || "mdi:blinds" };
       if (v.btype === "stop") nb.action = "stop";
+      else if (v.btype === "tilt") nb.tilt = v.tilt_pos === undefined || v.tilt_pos === "" ? 100 : +v.tilt_pos;
       else if (v.btype === "position") nb.position = { ...(v.pos_top !== undefined && v.pos_top !== "" ? { top: +v.pos_top } : {}), ...(v.pos_bottom !== undefined && v.pos_bottom !== "" ? { bottom: +v.pos_bottom } : {}) };
       else if (v.btype === "scene") { nb.entity = v.scene || ""; if (v.door_check) nb.door_check = true; }
       else if (v.btype === "entity") { nb.entity = v.entity || ""; if (v.door_check) nb.door_check = true; }
       else { nb.script = v.script || ""; if (v.door_check) nb.door_check = true; }
       // The editor has no field for `data` (script variables, automation data): keep it as it was.
       if (b.data !== undefined && (v.btype === "script" || v.btype === "entity")) nb.data = b.data;
+      // Nor for `door_check` on these buttons.
+      if (b.door_check !== undefined && v.btype === type && ["stop", "tilt", "position"].includes(type)) nb.door_check = b.door_check;
       r.buttons[j] = nb;
       this._fire();
       if (v.btype !== type) this._render();
