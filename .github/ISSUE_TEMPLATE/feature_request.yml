@@ -1,0 +1,22 @@
+name: Suggest an idea
+description: Something new for the card, or something that could work better.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Also tell what you want to do with it. That helps to find the best way to build it.
+      placeholder: I'd like to …, because …
+    validations:
+      required: true
+  - type: textarea
+    id: photo
+    attributes:
+      label: Photo or example
+      description: Is it about how your window looks? A photo of the real window works best. Drag it into this box.
+  - type: input
+    id: brand
+    attributes:
+      label: Type and brand of your window covering
+      placeholder: Venetian blind, MotionBlinds

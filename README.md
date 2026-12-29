@@ -29,6 +29,7 @@ A Home Assistant dashboard card for **every kind of window covering**: top-down/
 - [More examples](#more-examples)
 - [New in 2.0](#new-in-20)
 - [Troubleshooting](#troubleshooting)
+- [Questions, ideas and bugs](#questions-ideas-and-bugs)
 - [Changelog](#changelog)
 - [Development](#development)
 - [Credits](#credits)
@@ -611,7 +612,15 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 - **No tilt slider**: the cover must report `current_tilt_position`, and the type must be `venetian` or `vertical`.
 - **The door doesn't block anything**: the sensor must be `on` when the door is open.
 - **"Door sensor unreachable" and the blind won't go down**: the door sensor is unavailable or its entity ID is wrong. Check it under Settings → Entities.
-- **Something else**: add `debug: true` to the card, and every command it sends is written to the browser console. Then [open an issue](https://github.com/sebastiaan001/window-cover-card-pro/issues).
+- **Something else**: add `debug: true` to the card, and every command it sends is written to the browser console. Then [report a bug](https://github.com/sebastiaan001/window-cover-card-pro/issues/new?template=bug_report.yml).
+
+## Questions, ideas and bugs
+
+Everyone is welcome, also with a small question.
+
+- **A question?** Ask it in [Discussions](https://github.com/sebastiaan001/window-cover-card-pro/discussions).
+- **An idea?** [Suggest it](https://github.com/sebastiaan001/window-cover-card-pro/issues/new?template=feature_request.yml). A photo of your own window helps.
+- **A bug?** [Report it](https://github.com/sebastiaan001/window-cover-card-pro/issues/new?template=bug_report.yml). The form asks for the version and your card's YAML.
 
 ## Changelog
 
