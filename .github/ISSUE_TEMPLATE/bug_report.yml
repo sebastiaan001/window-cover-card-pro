@@ -1,0 +1,84 @@
+name: Report a bug
+description: Something in the card doesn't work or looks wrong.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please have a quick look at [Troubleshooting](https://github.com/sebastiaan001/window-cover-card-pro#troubleshooting) first: most problems with the rails, the door sensor or an old version are covered there.
+  - type: textarea
+    id: what
+    attributes:
+      label: What goes wrong?
+      description: What did you do, what happened, and what did you expect? A screenshot helps a lot; you can drag it into this box.
+      placeholder: When I drag the top rail down, …
+    validations:
+      required: true
+  - type: input
+    id: card_version
+    attributes:
+      label: Card version
+      description: You can find it in HACS or the Marketplace, under Window Cover Card Pro.
+      placeholder: "2.0.8"
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      description: Settings → About.
+      placeholder: "2026.12.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type of window covering
+      options:
+        - Top-down/bottom-up (TDBU) or pleated blind
+        - Roller blind
+        - Roller shutter
+        - Venetian blind
+        - Vertical blind
+        - Curtain
+        - Skylight
+        - Awning
+        - More than one type, or it doesn't matter
+    validations:
+      required: true
+  - type: input
+    id: brand
+    attributes:
+      label: Brand and integration
+      description: The make of your blind and the integration that connects it to Home Assistant.
+      placeholder: MotionBlinds, through the Matter bridge
+  - type: textarea
+    id: yaml
+    attributes:
+      label: Your card's YAML
+      description: Edit the card and choose "Show code editor". Paste it here as it is.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: state
+    attributes:
+      label: What Home Assistant says about the blind
+      description: Only when a position is wrong. Copy the state and attributes of the cover from Developer tools → States.
+      render: yaml
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where do you see it?
+      multiple: true
+      options:
+        - Home Assistant app on Android
+        - Home Assistant app on iPhone or iPad
+        - Browser on a computer
+        - Browser on a phone or tablet
+  - type: textarea
+    id: log
+    attributes:
+      label: Messages in the browser console
+      description: 'Optional. Add `debug: true` to the card, and it writes every command it sends to the console (F12 on a computer).'
+      render: text

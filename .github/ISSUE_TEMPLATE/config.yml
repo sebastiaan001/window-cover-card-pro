@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/sebastiaan001/window-cover-card-pro/discussions/new?category=q-a
+    about: Setting up the card, which blind type to pick, or anything else you'd like to know.
+  - name: Troubleshooting
+    url: https://github.com/sebastiaan001/window-cover-card-pro#troubleshooting
+    about: The most common problems and how to fix them.
