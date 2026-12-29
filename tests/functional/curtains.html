@@ -1,0 +1,104 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><script src="harness.js"></script><script src="card.js"></script></head><body style="width:900px"><script>
+// Curtains with two motors: one per half (curtain_open: center) and one per edge (curtain_open: either).
+T.run(async () => {
+  const cov = (id, pos) => S(id, { current_position: pos });
+  const pair = (l, r, room = {}, extra = [], card = {}) => {
+    const h = fakeHass([cov("cover.l", l), cov("cover.r", r), ...extra]);
+    const el = mount({ blind_type: "curtain", sun_glass: false, travel_time: 0, ...card, rooms: [{ name: "x", left_bottom: "cover.l", right_bottom: "cover.r", ...room }] }, h);
+    const q = s => el.shadowRoot.querySelector(s), all = s => [...el.shadowRoot.querySelectorAll(s)];
+    const sent = () => h.calls.splice(0).map(c => c.service === "set_cover_position" ? [c.entity_id, c.position] : [c.service, c.entity_id]);
+    const drag = (sel, fx) => { const g = q(sel), b = q(".frame").getBoundingClientRect(), at = x => ({ bubbles: true, composed: true, pointerId: 1, clientX: b.left + b.width * x, clientY: b.top + 60 });
+      g.dispatchEvent(new PointerEvent("pointerdown", at(.5))); g.dispatchEvent(new PointerEvent("pointermove", at(fx))); g.dispatchEvent(new PointerEvent("pointerup", at(fx))); };
+    return { el, h, q, all, sent, drag, state: () => q("[data-state]").textContent, near: (v, w) => Math.abs(v - w) <= 2 };
+  };
+  const either = { curtain_open: "either" };
+
+  // --- a motor on each half ---
+  let c = pair(30, 80);
+  T.eq("halves: one window, two panels, two handles", [c.all(".frame").length, c.all(".pane").length, c.all(".curtain-panel").length, c.all("[data-grip]").length], [1, 1, 2, 2]);
+  T.eq("halves: each panel is as wide as its own half", c.all(".curtain-panel").map(p => p.style.width), ["35%", "10%"]);
+  T.eq("halves: different", c.state(), "Left and right are different");
+  T.ok("halves: handles are named", /left/.test(c.q('[data-grip="r0|0|b"]').getAttribute("aria-label")) && /right/.test(c.q('[data-grip="r0|1|b"]').getAttribute("aria-label")));
+  c.drag('[data-grip="r0|0|b"]', .25);
+  let s = c.sent(); T.ok("halves: dragging the left half moves only the left motor", s.length === 1 && s[0][0] === "cover.l" && c.near(s[0][1], 50), JSON.stringify(s));
+  c.drag('[data-grip="r0|1|b"]', .75);
+  s = c.sent(); T.ok("halves: dragging the right half moves only the right motor", s.length === 1 && s[0][0] === "cover.r" && c.near(s[0][1], 50), JSON.stringify(s));
+  c.drag('[data-grip="r0|0|b"]', .9);
+  T.eq("halves: a half stops in the middle", c.sent(), [["cover.l", 0]]);
+  c = pair(100, 100); tapAt(c.q(".frame"), .8, .5);
+  s = c.sent(); T.ok("halves: a tap moves the half on that side", s.length === 1 && s[0][0] === "cover.r" && c.near(s[0][1], 60), JSON.stringify(s));
+  c = pair(50, 50); key(c.q('[data-grip="r0|0|b"]'), "ArrowRight"); await wait(700);
+  T.eq("halves: arrow right closes the left half", c.sent(), [["cover.l", 45]]);
+  key(c.q('[data-grip="r0|1|b"]'), "ArrowRight"); await wait(700);
+  T.eq("halves: arrow right opens the right half", c.sent(), [["cover.r", 55]]);
+  c = pair(50, 50); c.all(".btn")[2].click();
+  T.eq("halves: Close moves both", c.sent(), [["cover.l", 0], ["cover.r", 0]]);
+  c = pair(0, 0); T.eq("halves: closed", c.state(), "Closed");
+  const boxes = c.all("[data-grip]").map(g => g.getBoundingClientRect());
+  T.ok("halves: closed, the handles sit next to each other", boxes[0].right <= boxes[1].left + 1, JSON.stringify(boxes));
+  c = pair(50, 50, { bottom: "cover.g" }, [cov("cover.g", 50)]); c.all(".btn")[0].click();
+  T.eq("halves: a group in `bottom` is used for both", c.sent(), [["cover.g", 100]]);
+  c = pair(50, 50, { door: "binary_sensor.d", door_side: "left" }, [S("binary_sensor.d", {}, "on")]);
+  c.drag('[data-grip="r0|0|b"]', .45); T.eq("halves: a door blocks its own half", c.sent(), []);
+  c.drag('[data-grip="r0|1|b"]', .6); T.eq("halves: and not the other half", c.sent().map(x => x[0]), ["cover.r"]);
+  c = pair(30, 80, { curtain_open: "left" });
+  T.eq("two windows with a curtain each stay as they were", [c.all(".frame").length, c.all(".label").map(l => l.textContent)], [3, ["Both", "Left", "Right"]]);
+
+  // --- a motor on each edge ---
+  c = pair(20, 30, either);
+  T.eq("either: one window, one panel, two handles", [c.all(".frame").length, c.all(".curtain-panel").length, c.all("[data-grip]").length], [1, 1, 2]);
+  T.eq("either: the fabric hangs between the edges", [c.q(".curtain-panel").style.left, c.q(".curtain-panel").style.width], ["20%", "50%"]);
+  T.eq("either: covered", c.state(), "50% covered");
+  c.drag('[data-grip="r0|all|t"]', .4);
+  s = c.sent(); T.ok("either: the left edge moves the left motor", s.length === 1 && s[0][0] === "cover.l" && c.near(s[0][1], 40), JSON.stringify(s));
+  c.drag('[data-grip="r0|all|b"]', .8);
+  s = c.sent(); T.ok("either: the right edge moves the right motor", s.length === 1 && s[0][0] === "cover.r" && c.near(s[0][1], 20), JSON.stringify(s));
+  c = pair(20, 30, either); c.drag('[data-grip="r0|all|t"]', .95);
+  T.eq("either: the left edge stops before the right edge", c.sent(), [["cover.l", 62]]);
+  c = pair(20, 30, either); c.drag('[data-grip="r0|all|b"]', .02);
+  T.eq("either: the right edge stops before the left edge", c.sent(), [["cover.r", 72]]);
+  c = pair(20, 30, either); tapAt(c.q(".frame"), .1, .5);
+  s = c.sent(); T.ok("either: a tap moves the nearest edge", s.length === 1 && s[0][0] === "cover.l", JSON.stringify(s));
+  c = pair(20, 30, either); key(c.q('[data-grip="r0|all|b"]'), "ArrowRight"); await wait(700);
+  T.eq("either: arrow right moves an edge to the right", c.sent(), [["cover.r", 25]]);
+  c = pair(20, 30, either);
+  T.eq("either: buttons", c.all(".btn").map(b => b.textContent.trim()), ["Left", "Stop", "Right", "Close"]);
+  c.all(".btn")[0].click(); T.eq("either: to the left", c.sent(), [["cover.l", 0], ["cover.r", 92]]);
+  T.eq("either: shown at the left, open", [c.q(".curtain-panel").style.left, c.q(".curtain-panel").style.width], ["0%", "8%"]);
+  c.all(".btn")[2].click(); T.eq("either: to the right", c.sent(), [["cover.l", 92], ["cover.r", 0]]);
+  c.all(".btn")[3].click(); T.eq("either: close", c.sent(), [["cover.l", 0], ["cover.r", 0]]);
+  T.eq("either: closed", c.state(), "Closed");
+  c.all(".btn")[1].click(); T.eq("either: stop", c.sent(), [["stop_cover", "cover.l"], ["stop_cover", "cover.r"]]);
+  for (const [l, r] of [[0, 92], [92, 0], [46, 46]]) {
+    c = pair(l, r, either); const b = c.all("[data-grip]").map(g => g.getBoundingClientRect());
+    T.ok(`either: handles next to each other at ${l}/${r}`, b[0].right <= b[1].left + 1, JSON.stringify(b));
+  }
+  c = pair(20, 30, { ...either, buttons: [{ name: "Own", position: { left: 10 } }] }); c.all(".btn")[0].click();
+  T.eq("either: own button moves one edge", c.sent(), [["cover.l", 10]]);
+  c = pair(20, 30, { ...either, door: "binary_sensor.d" }, [S("binary_sensor.d", {}, "on")]);
+  c.drag('[data-grip="r0|all|t"]', .05); c.drag('[data-grip="r0|all|b"]', .95); c.all(".btn")[3].click();
+  T.eq("either: an open door blocks closing on both edges", c.sent(), []);
+  c.drag('[data-grip="r0|all|t"]', .4); T.eq("either: opening still works", c.sent().map(x => x[0]), ["cover.l"]);
+  c = pair(20, 30, { ...either, left_bottom: undefined, right_bottom: undefined, bottom: "cover.l" });
+  T.eq("either with one motor: drawn as two halves", c.all(".curtain-panel").length, 2);
+
+  // --- editor ---
+  const editor = cfg => {
+    const el = document.createElement("window-cover-card-pro-editor"); el.hass = fakeHass([]);
+    el.setConfig(cfg); let last = cfg; el.addEventListener("config-changed", e => { last = e.detail.config; });
+    document.body.appendChild(el); if (!el.shadowRoot) el._render();
+    return { root: el.shadowRoot, last: () => last };
+  };
+  const send = (f, v) => f.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...f.data, ...v } } }));
+  const e1 = editor({ blind_type: "curtain", rooms: [{ left_bottom: "cover.l", right_bottom: "cover.r", window_panes: 2 }] });
+  send(e1.root.querySelector("[data-form] ha-form"), { curtain_open: "either" });
+  T.eq("editor: either is stored, the rest kept", e1.last().rooms[0], { left_bottom: "cover.l", right_bottom: "cover.r", window_panes: 2, curtain_open: "either" });
+  e1.root.querySelector('[data-act="addBtn"]').click();
+  T.eq("editor: add button copies the edge positions", e1.last().rooms[0].buttons[0].position, { left: 0, right: 92 });
+  send(e1.root.querySelector("[data-buttons] ha-form"), { pos_left: 5 });
+  T.eq("editor: an edge position can be changed", e1.last().rooms[0].buttons[0].position, { left: 5, right: 92 });
+  const e2 = editor({ blind_type: "curtain", curtain_open: "either", rooms: [{ bottom: "cover.a" }] });
+  send(e2.root.querySelector("[data-general] ha-form"), { title: "T" });
+  T.eq("editor: the card's own curtain_open survives", e2.last().curtain_open, "either");
+});
+</script></body></html>
