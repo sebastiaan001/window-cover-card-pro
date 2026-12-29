@@ -1,7 +1,7 @@
 name: Release
 
 # Makes a GitHub release when CARD_VERSION in window-cover-card-pro.js changes on main.
-# The release notes are the matching "### <version>" section of the changelog in README.md,
+# The release notes are the matching "## <version>" section of CHANGELOG.md,
 # and the card file is attached so HACS / the Marketplace can download it.
 # Versions with a hyphen, such as 2.0.0-beta.1, become prereleases.
 
@@ -48,10 +48,10 @@ jobs:
             exit 0
           fi
           awk -v v="$VERSION" '
-            $0 == "### " v { on = 1; next }
-            on && /^##/   { exit }
+            $0 == "## " v { on = 1; next }
+            on && /^## /  { exit }
             on            { print }
-          ' README.md > notes.md
+          ' CHANGELOG.md > notes.md
           if ! grep -q '[^[:space:]]' notes.md; then
             echo "Window Cover Card Pro $VERSION" > notes.md
           fi

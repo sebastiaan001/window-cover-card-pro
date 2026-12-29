@@ -59,7 +59,7 @@ for (const name of ["CARD_STRINGS", "EDITOR_STRINGS"]) {
   }
 }
 const version = (src.match(/const CARD_VERSION = "([^"]+)"/) || [])[1];
-const firstLog = (readme.split("## Changelog")[1] || "").match(/\n### (\S+)/);
+const firstLog = fs.readFileSync(path.join(ROOT, "CHANGELOG.md"), "utf8").match(/\n## (\S+)/);
 check("CARD_VERSION has a changelog entry at the top", firstLog && firstLog[1] === version, `${version} vs ${firstLog && firstLog[1]}`);
 const hacs = JSON.parse(fs.readFileSync(path.join(ROOT, "hacs.json"), "utf8"));
 check("hacs.json filename exists", fs.existsSync(path.join(ROOT, hacs.filename)), hacs.filename);
