@@ -136,8 +136,6 @@ rooms:
     right_bottom: cover.bedroom_right_bottom
 ```
 
-<p align="center"><img src="images/two-blinds.png" alt="Two blinds in one window, with the Both, Left and Right windows" width="420"></p>
-
 ### Roller blinds and roller shutters
 
 A roller blind hangs from a roll above the window; a roller shutter has a box above the window and slats outside the glass.
