@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1
+
+- Roller shutter, awning and skylight: the bottom rail is as wide as the fabric. It stuck out on both sides of the window frame.
+- Roller shutter and awning in a window with more than one pane: the bar between the panes no longer covers the handle.
+
 ## 2.1.0
 
 **Curtains with two motors** (also vertical blinds). Set `left_bottom` and `right_bottom`:

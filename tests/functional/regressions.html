@@ -68,5 +68,13 @@ T.run(async () => {
   T.eq("tilt-only room takes the cover's name", n1.shadowRoot.querySelector(".name").textContent, "Hall slats");
   const n2 = mount({ rooms: [{ name: "n", blind_type: "venetian", tilt: "cover.typo" }] }, fakeHass([]));
   T.ok("a missing tilt entity is named", n2.shadowRoot.querySelector("[data-state]").textContent.includes("cover.typo"));
+
+  // 2.1.1: the rail of a shutter, awning or skylight stays within the window, and its handle is never covered.
+  for (const type of ["shutter", "awning", "skylight"]) for (const frame_style of ["detailed", "simple"]) {
+    const el = mount({ blind_type: type, frame_style, window_ratio: "square", window_panes: 2, rooms: [{ name: "x", bottom: "cover.w" }] }, fakeHass([S("cover.w", { current_position: 50 })]));
+    const rail = el.shadowRoot.querySelector(".grip span").offsetWidth, pane = el.shadowRoot.querySelector(".pane").offsetWidth; // without the skylight's perspective
+    T.ok(`${type} ${frame_style}: rail as wide as the fabric`, rail <= pane && rail >= pane - 3, `${rail} / ${pane}`);
+    T.eq(`${type} ${frame_style}: handle in front`, getComputedStyle(el.shadowRoot.querySelector(".grip b")).zIndex, "2");
+  }
 });
 </script></body></html>
