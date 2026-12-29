@@ -19,7 +19,7 @@
  */
 // @ts-check
 
-const CARD_VERSION = "2.1.0";
+const CARD_VERSION = "2.1.1";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
 const KEY_MS = 600;          // send the arrow keys' position this long after the last press
@@ -1313,7 +1313,10 @@ ha-card{padding:14px 16px}
 /* In front of the frame the cords hang a little inwards: you hardly see them. */
 .front-blind .cord{opacity:.35}
 .front-blind .cord.left,.front-blind .weight.left{left:4px}.front-blind .cord.right,.front-blind .weight.right{right:4px}
-/* The rails are exactly as wide as the fabric. */
+/* The rails are exactly as wide as the fabric. A shutter, an awning and a skylight blind hang within the frame:
+   there the rail stays behind the frame and only the handle comes in front (you can still grab it a bit wider). */
+.frame:not(.mount-inside,.mount-front) .grip:not(.grip-x) span{width:calc(100% - 16px)}
+.frame:not(.mount-inside,.mount-front) .grip:not(.grip-x) b,.frame:not(.mount-inside,.mount-front) .grip.dim{z-index:2}
 .frame.mount-inside .grip{left:-4px;right:-4px}.frame.simple.mount-inside .grip{left:-2px;right:-2px}
 .frame.mount-front .grip{left:-10px;right:-10px}.frame.simple.mount-front .grip{left:-12px;right:-12px}
 /* A piece of wall around the window: plaster lit by the window, fading into the card at its edges,
