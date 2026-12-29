@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.0
+
+**Curtains with two motors** (also vertical blinds). Set `left_bottom` and `right_bottom`:
+
+- **A motor on each half**: one window with two halves, each with its own handle. Before, the card drew this as two windows with four pieces of fabric.
+- **A motor on each edge of one curtain**: new, with `curtain_open: either`. Drag the left and the right edge; the fabric can hang anywhere in front of the window. The buttons are Left, Stop, Right and Close. Your own buttons can use `position: { left: …, right: … }`.
+- An open door blocks closing: per half with `door_side`, and on both edges of a single curtain.
+- Both are in the visual editor.
+
+**Changed:** do you have two windows next to each other, with a curtain of two halves in each? The card now shows those two motors as one curtain. Make them two rooms, or set `curtain_open` to `left` or `right` to keep the separate windows.
+
 ## 2.0.8
 
 Housekeeping; the card works the same.

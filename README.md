@@ -189,6 +189,30 @@ rooms:
 
 ![Curtains that part in the middle, and one curtain that gathers on the left](images/curtains.png)
 
+**Two motors on one curtain rail.** Give the room both motors, `left_bottom` and `right_bottom`. The window gets two handles:
+
+- **A motor on each half**: leave `curtain_open` at `center`. Each handle moves its own half; the buttons move both.
+- **One curtain with a motor on each edge**: `curtain_open: either`. The fabric can hang anywhere in front of the window, like a top-down/bottom-up blind on its side. The buttons gather it on the left or the right, or close it.
+
+```yaml
+type: custom:window-cover-card-pro
+blind_type: curtain
+rooms:
+  - name: Lounge
+    left_bottom: cover.lounge_curtain_left
+    right_bottom: cover.lounge_curtain_right
+  - name: Studio
+    curtain_open: either
+    left_bottom: cover.studio_curtain_left_edge
+    right_bottom: cover.studio_curtain_right_edge
+```
+
+For both kinds `0` is closed: that half or edge covers its side of the window. For an edge, `100` is all the way to the other side.
+
+![Two curtain halves that each have their own handle, and one curtain hanging in the middle of the window with a handle on both edges](images/curtain-two-motors.png)
+
+Two windows next to each other, with a curtain each? Set `curtain_open` to `left` or `right` and you get the *Both*, *Left* and *Right* windows, or make it two rooms.
+
 ### Vertical blinds
 
 Vertical blinds slide sideways like curtains and tilt like venetian blinds: `bottom` slides them (`100` = open), the slider turns the slats, and `curtain_open` sets where they gather.
@@ -373,6 +397,8 @@ Button positions always count the top rail from the top of the window, whatever 
 | Top rail | `top: 0` = rail at the top of the window, `top: 100` = rail at the bottom |
 | Bottom rail | `bottom: 100` = blind fully up, `bottom: 0` = blind fully down |
 
+A curtain with a motor on each edge (`curtain_open: either`) uses `left` and `right` instead: `0` = that edge at its own side of the window, `100` = at the other side.
+
 So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`. Blinds that only have a bottom rail need just `bottom`.
 
 ## YAML reference
@@ -391,7 +417,7 @@ So *fully down* is `top: 0, bottom: 0`, and *fully up* is `top: 0, bottom: 100`.
 | `icon` | icon | `mdi:home` | Icon of the whole-house header |
 | `language` | string | your HA language | `en`, `da`, `nl`, `de`, `fr`, `es`, `it`, `pl`, `sv`, `nb` or `pt`. Forces the card's language |
 | `blind_type` | string | `pleated` | `pleated`, `roller`, `shutter`, `venetian`, `curtain`, `vertical`, `skylight` and `awning`. Sets the look; cords and pleats are only on by default for `pleated`. Each room can set its own |
-| `curtain_open` | string | `center` | Curtains and vertical blinds: `center` (two halves), `left` or `right` (one curtain that gathers on that side). Each room can set its own |
+| `curtain_open` | string | `center` | Curtains and vertical blinds: `center` (two halves), `left` or `right` (one curtain that gathers on that side), or `either` (one curtain with a motor on each edge, see [Curtains](#curtains)). Each room can set its own |
 | `fabric_color`, `rail_color`, `frame_color` | colour | theme colours | Colours of the fabric, rails and frame, as `"#rrggbb"` or any CSS colour. Each room can set its own |
 | `fabric_opacity` | number | `100` | How solid the fabric looks, `10` to `100`. Lower lets the window show through. Each room can set its own |
 | `frame_style` | string | `realistic` | `realistic`: frame, sash and a deep sill. `simple`: a thin frame. Each room can set its own |
@@ -451,7 +477,7 @@ Each room needs at least `bottom`, `top` or `tilt`, or a pair: `left_bottom` and
 | `icon` | icon | Button icon |
 | `script` | entity | Script to run |
 | `entity` | entity | Scene, script, button or automation to run instead of `script` |
-| `position` | map | Move the room's blinds: `top` and/or `bottom`, see [Button positions](#button-positions) |
+| `position` | map | Move the room's blinds: `top` and/or `bottom` (`left` and/or `right` for a curtain with two moving edges), see [Button positions](#button-positions) |
 | `tilt` | number | Turn the slats to this tilt, `0` (closed) to `100` (open) |
 | `action` | string | `stop`: stop all blinds in the room |
 | `door_check` | boolean | Block the button while the door is open. Set it on scripts and scenes that move the blind down |

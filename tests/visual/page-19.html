@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><script src="harness.js"></script><script src="card.js"></script></head><body style="width:1100px;margin:10px"><script>
+// Curtains with two motors: per half, per edge, vertical, with a wall and panes.
+const cov = (id, p, t) => S(id, { current_position: p, ...(t === undefined ? {} : { current_tilt_position: t }) });
+const two = (l, r) => ({ left_bottom: l, right_bottom: r });
+mount({ blind_type: "curtain", show_header: false, sun_glass: false, rooms: [
+  { name: "Halves", ...two("cover.a", "cover.b") }, { name: "Halves closed", ...two("cover.z", "cover.z2") },
+  { name: "Either", curtain_open: "either", ...two("cover.a", "cover.c") }, { name: "Either left", curtain_open: "either", ...two("cover.z", "cover.o") },
+  { name: "Panes and wall", window_ratio: "landscape", window_panes: 2, wall: true, to_floor: true, ...two("cover.a", "cover.b") },
+  { name: "Vertical", blind_type: "vertical", curtain_open: "either", ...two("cover.a", "cover.c") },
+] }, fakeHass([cov("cover.a", 30), cov("cover.b", 70), cov("cover.c", 20), cov("cover.z", 0), cov("cover.z2", 0), cov("cover.o", 92)]));
+</script></body></html>

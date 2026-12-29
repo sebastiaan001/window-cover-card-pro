@@ -11,7 +11,7 @@ interface HaForm extends HTMLElement {
   hass: any;
   data: Record<string, any>;
   schema: any[];
-  computeLabel: (s: { name: string; label?: string }) => string;
+  computeLabel: (s: { name: string; label?: string; text?: string }) => string;
   computeHelper: (s: { name: string }) => string | undefined;
 }
 interface HTMLElementTagNameMap { "ha-form": HaForm }
