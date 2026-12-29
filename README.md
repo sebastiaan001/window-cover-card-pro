@@ -8,6 +8,10 @@ A Home Assistant dashboard card for **every kind of window covering**: top-down/
 
 ![Six rooms in one card: a top-down/bottom-up blind, two blinds in one window, a roller blind, curtains, a venetian blind and a roller shutter, under a whole-house header](images/overview.png)
 
+![Eight windows with different fabrics and walls, each with its own light and weather: sunset, pouring rain, snow, night, low sun, rain at dusk, hail and a sunny day](images/scenes.png)
+
+*Any colour of fabric, frame and wall. The glass follows the real sun and weather at your home.*
+
 <p align="center">
   <img src="images/phone.png" alt="One room on a phone" width="320">
   &nbsp;&nbsp;
@@ -340,7 +344,7 @@ Add a weather entity (`weather: weather.home`, or **Sky and weather** in the edi
 
 The card follows your theme. Without your own colours it takes its colours from the theme, so it fits both light and dark.
 
-![The overview in a dark theme](images/overview-dark.png)
+![The overview in a dark theme, at sunset](images/overview-dark.png)
 
 ## Doors and windows
 
