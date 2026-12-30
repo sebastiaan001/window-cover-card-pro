@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.2
+
+Ready for the Motionblinds changes in Home Assistant 2027.1.
+
+- **Slats that turn 180°** (Motionblinds venetian and vertical blinds): the card reads from the cover where the slats are open and closed. They are drawn open at `50` and closed at `0` and `100`; before, closed slats at `100` were drawn as open. The percentage next to the slider is now how far the slats are open.
+- **Slats that only tilt**: Open and Close turn them to the cover's own open and closed position.
+- Your own buttons with a `tilt` number work as before, and so do slats that are open at `100`.
+- **Motionblinds awnings**: the card already counted `100` as extended. Home Assistant 2027.1 does the same for Motionblinds, so they are now shown the right way round. The README explains what to check after the update.
+
 ## 2.1.1
 
 - Roller shutter, awning and skylight: the bottom rail is as wide as the fabric. It stuck out on both sides of the window frame.

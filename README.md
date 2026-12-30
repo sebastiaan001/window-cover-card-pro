@@ -160,7 +160,9 @@ rooms:
 
 ### Venetian blinds and slats that only tilt
 
-The slats are drawn as the cover reports its tilt: closed at `0`, open at `100`. The slider under the window turns them (`cover.set_cover_tilt_position`); it shows when the cover reports `current_tilt_position`. Is the tilt a separate entity? Set it with `tilt`.
+The slats are drawn as the cover reports its tilt: closed at `0`, open at `100`. Slats that turn 180°, such as Motionblinds venetian and vertical blinds, are open halfway, at `50`, and closed at `0` and at `100`. The card reads this from the cover (`open_tilt_position` and `closed_tilt_positions`); Motionblinds reports it from Home Assistant 2027.1. The percentage next to the slider is how far the slats are open.
+
+The slider under the window turns them (`cover.set_cover_tilt_position`); it shows when the cover reports `current_tilt_position`. Is the tilt a separate entity? Set it with `tilt`.
 
 Some blinds can only turn their slats. Give the room just a `tilt` entity (or a `bottom` cover that reports a tilt but no position): the slats cover the whole window, and the slider and Open · Stop · Close turn them.
 
@@ -482,7 +484,7 @@ Each room needs at least `bottom`, `top` or `tilt`, or a pair: `left_bottom` and
 | `script` | entity | Script to run |
 | `entity` | entity | Scene, script, button or automation to run instead of `script` |
 | `position` | map | Move the room's blinds: `top` and/or `bottom` (`left` and/or `right` for a curtain with two moving edges), see [Button positions](#button-positions) |
-| `tilt` | number | Turn the slats to this tilt, `0` (closed) to `100` (open) |
+| `tilt` | number | Turn the slats to this tilt position, `0` to `100`. For most slats `0` is closed and `100` open; slats that turn 180° are open at `50` |
 | `action` | string | `stop`: stop all blinds in the room |
 | `door_check` | boolean | Block the button while the door is open. Set it on scripts and scenes that move the blind down |
 | `data` | map | Variables passed to a script, or data for an automation |
@@ -587,6 +589,8 @@ Found something odd? [Open an issue](https://github.com/sebastiaan001/window-cov
 
 `blind_type: skylight` draws a roof window at an angle, with a blind that rolls down from the top, like a roller blind. `blind_type: awning` draws a striped awning outside the window, rolling out from a cassette. For an awning, the cover's position `100` means fully extended; its buttons are **Extend**, **Stop** and **Retract**, and its status reads *Extended 65%*. A door sensor isn't used for an awning.
 
+**Motionblinds awnings need Home Assistant 2027.1 or newer.** Before 2027.1, Motionblinds counted an awning the other way round, so the card showed an extended awning as retracted. From 2027.1 it is right. Did you work around this with your own buttons? Replace each position with `100 - position`.
+
 ```yaml
 type: custom:window-cover-card-pro
 rooms:
@@ -639,6 +643,7 @@ In the editor: **Tap the window to move**, **Travel time** and **Battery warning
 - **The rails are upside down**: check that `top` and `bottom` aren't swapped.
 - **Only the top rail moves the wrong way, or a closed blind shows as "Up"**: the card counts your top rail the wrong way round. MotionBlinds needs `invert_top` on (the default), PowerView needs `invert_top: false`.
 - **A MotionBlinds window shows the wrong position after a move**: the card shows what Home Assistant reports. The Motionblinds Matter bridge sometimes misses the last position of a move. "Moving…" goes away after 2 minutes, but the position stays at the bridge's last report until the next update.
+- **After the update to Home Assistant 2027.1 a Motionblinds cover is the wrong way round**: its type in Home Assistant (**Show as**) is *Awning*, and 2027.1 turned those around. For a real awning, use `blind_type: awning`. For any other blind, set **Show as** back to the right type.
 - **No tilt slider**: the cover must report `current_tilt_position`, and the type must be `venetian` or `vertical`.
 - **The door doesn't block anything**: the sensor must be `on` when the door is open.
 - **"Door sensor unreachable" and the blind won't go down**: the door sensor is unavailable or its entity ID is wrong. Check it under Settings → Entities.
