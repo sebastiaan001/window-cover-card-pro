@@ -1,0 +1,48 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><script src="harness.js"></script><script src="card.js"></script></head><body style="width:900px"><script>
+// Where slats are open and closed: open_tilt_position and closed_tilt_positions (Home Assistant 2026.12+, Motionblinds 2027.1).
+T.run(async () => {
+  const half = { open_tilt_position: 50, closed_tilt_positions: [0, 100] }, normal = { open_tilt_position: 100, closed_tilt_positions: [0] };
+  const card = (tilt, attrs, room = {}, pos = 50) => {
+    const h = fakeHass([S("cover.v", { ...(pos === null ? {} : { current_position: pos }), current_tilt_position: tilt, ...attrs })]);
+    const el = mount({ blind_type: "venetian", sun_glass: false, rooms: [{ name: "x", bottom: "cover.v", ...room }] }, h), q = s => el.shadowRoot.querySelector(s);
+    return { el, h, q, open: () => Math.round(+q("[data-fabric],[data-curtain]").style.getPropertyValue("--open") * 100), label: () => q("[data-tilt-value]").textContent, state: () => q("[data-state]").textContent,
+      btn: i => { el.shadowRoot.querySelectorAll(".btn")[i].click(); return h.calls.splice(0).map(c => [c.service, c.tilt_position]); } };
+  };
+  for (const [name, attrs, want] of [
+    ["180° slats", half, [[0, 0], [25, 50], [50, 100], [75, 50], [100, 0]]],
+    ["90° slats", normal, [[0, 0], [60, 60], [100, 100]]],
+    ["no attributes (older Home Assistant)", {}, [[0, 0], [60, 60], [100, 100]]],
+    ["closed at 100 only", { open_tilt_position: 0, closed_tilt_positions: [100] }, [[0, 100], [40, 60], [100, 0]]],
+    ["odd attributes are ignored", { open_tilt_position: "x", closed_tilt_positions: null }, [[0, 0], [100, 100]]],
+  ]) for (const [tilt, open] of want) {
+    const c = card(tilt, attrs);
+    T.eq(`${name}: tilt ${tilt} is ${open}% open`, [c.open(), c.label(), +c.q("[data-tilt]").value], [open, `${open}%`, tilt]);
+  }
+  const v = card(100, half, { blind_type: "vertical" }); T.eq("vertical blind: closed at 100", v.open(), 0);
+
+  // The slider still sends the real tilt position, and previews how far it is open.
+  const c = card(0, half), inp = c.q("[data-tilt]");
+  inp.value = "75"; inp.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+  T.eq("slider preview", [c.open(), c.label()], [50, "50%"]);
+  inp.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+  T.eq("slider sends the tilt position", c.h.calls.map(x => [x.service, x.tilt_position]), [["set_cover_tilt_position", 75]]);
+
+  // Slats that only tilt.
+  const o = card(50, half, {}, null);
+  T.eq("tilt only: open at 50", o.state(), "Slats open"); T.eq("tilt only: Open goes to 50", o.btn(0), [["set_cover_tilt_position", 50]]); T.eq("tilt only: Close goes to 0", o.btn(2), [["set_cover_tilt_position", 0]]);
+  T.eq("tilt only: closed at 100", card(100, half, {}, null).state(), "Slats closed"); T.eq("tilt only: halfway", card(75, half, {}, null).state(), "Slats 50% open");
+  T.eq("tilt only: normal slats keep Open at 100", card(0, normal, {}, null).btn(0), [["set_cover_tilt_position", 100]]);
+  T.eq("own button keeps its number", card(0, half, { buttons: [{ name: "x", tilt: 100 }] }).btn(0), [["set_cover_tilt_position", 100]]);
+  // The attributes arrive later (Home Assistant updated, or the cover was unavailable).
+  const l = card(100, {}, {}, null); T.eq("before", l.state(), "Slats open");
+  l.el.hass = l.h = fakeHass([S("cover.v", { current_tilt_position: 100, ...half })]); T.eq("after", l.state(), "Slats closed");
+  l.el.shadowRoot.querySelectorAll(".btn")[0].click(); T.eq("after: Open goes to 50", l.h.calls.map(x => x.tilt_position), [50]);
+  // Editor: the copied buttons get the cover's own positions.
+  const e = document.createElement("window-cover-card-pro-editor"); let last; e.hass = fakeHass([S("cover.v", { current_tilt_position: 0, ...half })]);
+  e.setConfig({ blind_type: "venetian", rooms: [{ tilt: "cover.v" }] }); e.addEventListener("config-changed", x => { last = x.detail.config; }); document.body.appendChild(e);
+  e.shadowRoot.querySelector('[data-act="addBtn"]').click(); T.eq("editor: copied buttons", last.rooms[0].buttons.slice(0, 3).map(b => b.tilt), [50, undefined, 0]);
+  // An awning: 100 = extended, as Motionblinds reports it from 2027.1.
+  const aw = p => { const x = mount({ blind_type: "awning", sun_glass: false, rooms: [{ name: "x", bottom: "cover.a" }] }, fakeHass([S("cover.a", { current_position: p, device_class: "awning" })])); return x.shadowRoot.querySelector("[data-state]").textContent; };
+  T.eq("awning", [aw(100), aw(0)], ["Extended", "Retracted"]);
+});
+</script></body></html>

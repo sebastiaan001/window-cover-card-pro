@@ -19,7 +19,7 @@
  */
 // @ts-check
 
-const CARD_VERSION = "2.1.1";
+const CARD_VERSION = "2.1.2";
 const GAP = 8;               // minimum distance between the two rails, in % of the window
 const PENDING_MS = 90000;    // keep showing a position we sent until the blind reports it
 const KEY_MS = 600;          // send the arrow keys' position this long after the last press
@@ -287,12 +287,26 @@ const curtainPair = (card, room) => {
   if (!SIDEWAYS.includes(blindType(card, room)) || !room.left_bottom || !room.right_bottom) return "";
   const v = curtainOpen(card, room); return v === "either" ? "either" : v === "center" ? "halves" : "";
 };
-// Slats that only tilt (no up/down or sideways): Open = tilt 100, Close = tilt 0.
+// Where the slats of a cover are open and closed. Home Assistant 2026.12+ says so in the cover's attributes: slats that
+// turn 180° (Motionblinds from 2027.1) are open at 50 and closed at 0 and 100. Without them: open at 100, closed at 0.
+const tiltEnds = (hass, ent) => {
+  const a = (hass && hass.states && hass.states[ent] && hass.states[ent].attributes) || {}, num = v => typeof v === "number" && v >= 0 && v <= 100;
+  const open = num(a.open_tilt_position) ? a.open_tilt_position : 100;
+  const closed = (Array.isArray(a.closed_tilt_positions) ? a.closed_tilt_positions : []).filter(v => num(v) && v !== open);
+  return { open, closed: closed.length ? closed : [open === 0 ? 100 : 0] };
+};
+// How far open the slats are at a tilt position, 0 (closed) to 100 (open): the distance to the closed end on that side.
+const slatsOpenness = (hass, ent, v) => {
+  const { open, closed } = tiltEnds(hass, ent), end = closed.find(c => (v < open ? c < open : c > open));
+  return v === open || end === undefined ? 100 : Math.max(0, Math.min(100, (v - end) / (open - end) * 100));
+};
+// Slats that only tilt (no up/down or sideways): Open and Close turn them to the cover's own open and closed position.
 const TILT_BUTTONS = [
   { name: "@openBtn", icon: "mdi:blinds-open", tilt: 100 },
   { name: "@stop", icon: "mdi:stop", action: "stop" },
   { name: "@closeBtn", icon: "mdi:blinds", tilt: 0 },
 ];
+const tiltButtons = (hass, ent) => { const { open, closed } = tiltEnds(hass, ent); return TILT_BUTTONS.map(b => (b.tilt === undefined ? b : { ...b, tilt: b.tilt ? open : closed[0] })); };
 // An awning: position 100 = fully extended (the fabric all the way out), 0 = retracted.
 const AWNING_BUTTONS = [
   { name: "@extendBtn", icon: "mdi:arrow-expand-down", position: { bottom: 100 } },
@@ -611,7 +625,7 @@ class WindowCoverCard extends HTMLElement {
     if (this._built && this._hass) { this._observe(); this._update(); }
   }
 
-  _tiltSig() { return this._rooms.map(r => this._tiltOnly(r) ? 1 : 0).join(""); }
+  _tiltSig() { return this._rooms.map(r => { if (!this._tiltOnly(r)) return ""; const e = tiltEnds(this._hass, this._tiltEnts(r)[0]); return `${e.open}/${e.closed[0]}`; }).join(); }
   getCardSize() { return this._single ? 5 : 3 + this._rooms.length * 4; }
   getGridOptions() { return this._single ? { columns: 12, min_columns: 6 } : { columns: "full" }; }
 
@@ -631,7 +645,7 @@ class WindowCoverCard extends HTMLElement {
     const c = this._config, t = this._t;
     // Slats that only turn get Open/Stop/Close for the tilt. A cover can report that only once it is
     // available (e.g. after a restart), so set_hass rebuilds when this changes (see _tiltSig).
-    this._rooms.forEach(r => { if (!Array.isArray(r.cfg.buttons)) r.buttons = this._tiltOnly(r) ? TILT_BUTTONS : r.baseButtons; });
+    this._rooms.forEach(r => { if (!Array.isArray(r.cfg.buttons)) r.buttons = this._tiltOnly(r) ? tiltButtons(this._hass, this._tiltEnts(r)[0]) : r.baseButtons; });
     this._sig = this._tiltSig();
     const grip = (rid, tg, w) => `<div class="grip" data-grip="${rid}|${tg}|${w}" role="slider" tabindex="0" aria-label="${w === "t" ? t.topRail : t.bottomRail}"><span></span><b></b></div>`;
     const frame = (r, tg, wd, ht = 124) => {
@@ -746,8 +760,10 @@ class WindowCoverCard extends HTMLElement {
     root.addEventListener("input", e => {
       const el = /** @type {HTMLInputElement} */ (e.target);
       const id = el.dataset && el.dataset.tilt; if (!id) return;
-      root.querySelectorAll(`[data-fabric^="${id}|"],[data-fabric-top^="${id}|"],[data-curtain^="${id}|"]`).forEach(f => f.style.setProperty("--open", String(+el.value / 100)));
-      const tv = root.querySelector(`[data-tilt-value="${id}"]`); if (tv) tv.textContent = `${el.value}%`;
+      const r = this._rooms.find(x => x.id === id), open = r ? slatsOpenness(this._hass, this._tiltEnts(r)[0], +el.value) : +el.value;
+      root.querySelectorAll(`[data-fabric^="${id}|"],[data-fabric-top^="${id}|"],[data-curtain^="${id}|"]`).forEach(f => f.style.setProperty("--open", String(open / 100)));
+      const tv = root.querySelector(`[data-tilt-value="${id}"]`); if (tv) tv.textContent = `${Math.round(open)}%`;
+      el.setAttribute("aria-valuetext", this._t.slatsPct(Math.round(open)));
     });
     root.addEventListener("change", e => {
       const el = /** @type {HTMLInputElement} */ (e.target);
@@ -828,7 +844,7 @@ class WindowCoverCard extends HTMLElement {
     if (missing) return t.missing(missing);
     if (ps.some(x => !x)) return t.unknown;
     if (this._tiltOnly(r)) {
-      const v = this._tiltOf(this._tiltEnts(r)[0]);
+      const v = this._opennessOf(this._tiltEnts(r)[0]);
       return v === null ? t.unknown : v <= 3 ? t.slatsClosed : v >= 97 ? t.slatsOpen : t.slatsPct(Math.round(v));
     }
     if (this._moving(r)) return t.moving;
@@ -896,10 +912,10 @@ class WindowCoverCard extends HTMLElement {
         const tilt = this._tiltOf(this._tiltEnts(r)[0]);
         tl.hidden = tilt === null;
         const inp = /** @type {HTMLInputElement} */ (tl.querySelector("input"));
-        if (tilt !== null && root.activeElement !== inp) { inp.value = String(tilt); tl.querySelector("[data-tilt-value]").textContent = `${Math.round(tilt)}%`; }
+        if (tilt !== null && root.activeElement !== inp) { const open = Math.round(this._opennessOf(this._tiltEnts(r)[0]) || 0); inp.value = String(tilt); inp.setAttribute("aria-valuetext", this._t.slatsPct(open)); tl.querySelector("[data-tilt-value]").textContent = `${open}%`; }
         root.querySelectorAll(`[data-fabric^="${r.id}|"],[data-fabric-top^="${r.id}|"],[data-curtain^="${r.id}|"]`).forEach(f => {
           const pane = r.panes[+(f.dataset.fabric || f.dataset.fabricTop || f.dataset.curtain).split("|")[2]];
-          const v = this._tiltOf(r.cfg.tilt || (pane && pane.bottom) || r.both.bottom);
+          const v = this._opennessOf(r.cfg.tilt || (pane && pane.bottom) || r.both.bottom);
           f.style.setProperty("--open", String((v === null ? 0 : v) / 100));
         });
       }
@@ -1134,6 +1150,7 @@ class WindowCoverCard extends HTMLElement {
     const v = s && s.attributes ? s.attributes.current_tilt_position : undefined;
     return v === undefined || v === null || isNaN(+v) ? null : +v;
   }
+  _opennessOf(ent) { const v = this._tiltOf(ent); return v === null ? null : slatsOpenness(this._hass, ent, v); }
   _targets(r) {
     const pick = key => r.both[key] ? [r.both[key]] : r.panes.map(p => p[key]).filter(Boolean);
     return { top: pick("top"), bottom: pick("bottom") };
@@ -2148,7 +2165,7 @@ class WindowCoverCardEditor extends HTMLElement {
   _standardButtons(r) {
     const c = this._config, main = r.bottom || r.left_bottom;
     const tiltOnly = TILTING.includes(blindType(c, r)) && (main ? noPosition(this._hass, main) : !hasTopRail(r) && !!r.tilt);
-    return tiltOnly ? TILT_BUTTONS : defaultButtons(c, r);
+    return tiltOnly ? tiltButtons(this._hass, r.tilt || main) : defaultButtons(c, r);
   }
 
   _buttonEl(r, b, j) {
