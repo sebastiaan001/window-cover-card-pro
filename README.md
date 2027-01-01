@@ -34,6 +34,7 @@ A Home Assistant dashboard card for **every kind of window covering**: top-down/
 - [New in 2.0](#new-in-20)
 - [Troubleshooting](#troubleshooting)
 - [Questions, ideas and bugs](#questions-ideas-and-bugs)
+- [Support](#support)
 - [Changelog](#changelog)
 - [Development](#development)
 - [Credits](#credits)
@@ -656,6 +657,12 @@ Everyone is welcome, also with a small question.
 - **A question?** Ask it in [Discussions](https://github.com/sebastiaan001/window-cover-card-pro/discussions).
 - **An idea?** [Suggest it](https://github.com/sebastiaan001/window-cover-card-pro/issues/new?template=feature_request.yml). A photo of your own window helps.
 - **A bug?** [Report it](https://github.com/sebastiaan001/window-cover-card-pro/issues/new?template=bug_report.yml). The form asks for the version and your card's YAML.
+
+## Support
+
+The card is free, and I make it in my spare time. Do you enjoy using it? You can buy me a coffee on Ko-fi. Entirely optional, and much appreciated!
+
+[![Buy me a coffee on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/sebastiaannl)
 
 ## Changelog
 
